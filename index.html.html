@@ -1,0 +1,2683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoiceOS — Complete</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & BASE ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --acc:#2563EB;--acc-l:#EFF6FF;--acc-m:#BFDBFE;--acc-d:#1d4ed8;
+  --sw:230px;
+  --bg:#F8FAFC;--surface:#FFFFFF;--surface2:#F1F5F9;--surface3:#E2E8F0;
+  --txt:#0F172A;--txt2:#475569;--txt3:#94A3B8;
+  --brd:#E2E8F0;--brd2:#CBD5E1;
+  --green:#16A34A;--green-l:#DCFCE7;--green-d:#14532D;
+  --yellow:#CA8A04;--yellow-l:#FEF9C3;
+  --red:#DC2626;--red-l:#FEE2E2;--red-d:#7F1D1D;
+  --purple:#7C3AED;--purple-l:#EDE9FE;
+  --blue-l:#DBEAFE;--blue-d:#1E40AF;
+  --stripe:#635BFF;
+  --radius:8px;--radius-lg:12px;--radius-xl:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --font-ar:'Cairo',sans-serif;
+}
+[data-dark="true"]{
+  --bg:#0F172A;--surface:#1E293B;--surface2:#334155;--surface3:#475569;
+  --txt:#F1F5F9;--txt2:#94A3B8;--txt3:#64748B;
+  --brd:#334155;--brd2:#475569;
+  --acc-l:#1E3A5F;--acc-m:#1E40AF;
+}
+[data-lang="ar"]{
+  font-family:var(--font-ar)!important;
+  direction:rtl;
+}
+[data-lang="ar"] .sb{left:auto;right:0;border-right:none;border-left:1px solid var(--brd)}
+[data-lang="ar"] .main{margin-left:0;margin-right:var(--sw)}
+[data-lang="ar"] .nav-badge{margin-left:0;margin-right:auto}
+[data-lang="ar"] .modal{left:0;right:auto}
+[data-lang="ar"] .modal-overlay{justify-content:flex-start}
+[data-lang="ar"] input,[data-lang="ar"] select,[data-lang="ar"] textarea{font-family:var(--font-ar);direction:rtl;text-align:right}
+[data-lang="ar"] th,[data-lang="ar"] td{text-align:right}
+[data-lang="ar"] .btn{flex-direction:row-reverse}
+[data-lang="ar"] .nav-item{flex-direction:row-reverse;text-align:right}
+[data-lang="ar"] .sb-logo{flex-direction:row-reverse}
+[data-lang="ar"] .topbar{flex-direction:row-reverse}
+[data-lang="ar"] .pill-bar{flex-direction:row-reverse}
+[data-lang="ar"] .search-bar{flex-direction:row-reverse}
+[data-lang="ar"] .tab-bar{flex-direction:row-reverse}
+[data-lang="ar"] .stat-card,[data-lang="ar"] .card{text-align:right}
+[data-lang="ar"] .field-row{direction:rtl}
+[data-lang="ar"] .field-lbl{text-align:right}
+[data-lang="ar"] .tot-row{flex-direction:row-reverse}
+[data-lang="ar"] .sec-hd{text-align:right}
+[data-lang="ar"] .modal-hd{flex-direction:row-reverse}
+[data-lang="ar"] .items-table th,[data-lang="ar"] .items-table td{text-align:right}
+[data-lang="ar"] .tbl-wrap table th,[data-lang="ar"] .tbl-wrap table td{text-align:right}
+/* bilingual invoice specific */
+.inv-bilingual{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.inv-bilingual .inv-en{border-right:2px solid #E2E8F0}
+.inv-bilingual .inv-ar{direction:rtl;font-family:'Cairo',sans-serif}
+.lang-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;cursor:pointer;border:1.5px solid var(--brd2);background:var(--surface);transition:all .15s;user-select:none}
+.lang-badge.ar-active{background:#1E3A5F;color:#93C5FD;border-color:#1E40AF}
+.lang-badge.en-active{background:var(--acc-l);color:var(--acc);border-color:var(--acc-m)}
+body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;transition:background .2s,color .2s}
+input,select,textarea{
+  font-family:var(--font);font-size:13px;
+  background:var(--surface);color:var(--txt);
+  border:1px solid var(--brd2);border-radius:var(--radius);
+  padding:7px 10px;outline:none;width:100%;
+  transition:border .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+button{font-family:var(--font);cursor:pointer;border:none;outline:none;transition:all .15s}
+
+/* ── SIDEBAR ── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:var(--sw);background:var(--surface);border-right:1px solid var(--brd);display:flex;flex-direction:column;z-index:20;transition:background .2s}
+.sb-logo{padding:18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--brd)}
+.sb-logo-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-name{font-size:14px;font-weight:600;letter-spacing:-.3px}
+.sb-sub{font-size:10px;color:var(--txt3);margin-top:1px}
+nav{padding:10px 8px;flex:1;overflow-y:auto}
+.nav-sec{font-size:9.5px;font-weight:500;color:var(--txt3);text-transform:uppercase;letter-spacing:.9px;padding:8px 10px 3px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--txt2);margin-bottom:1px;transition:all .12s;user-select:none}
+.nav-item:hover{background:var(--surface2);color:var(--txt)}
+.nav-item.active{background:var(--acc-l);color:var(--acc);font-weight:500}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:9.5px;padding:1px 6px;border-radius:10px;font-weight:600}
+.nb-red{background:var(--red-l);color:var(--red)}
+.nb-blue{background:var(--blue-l);color:var(--blue-d)}
+.sb-footer{padding:12px 14px;border-top:1px solid var(--brd);font-size:12px}
+.sb-footer-lbl{color:var(--txt3);margin-bottom:2px}
+.sb-footer-val{font-weight:700;font-size:15px}
+
+/* ── MAIN ── */
+.main{margin-left:var(--sw);min-height:100vh;padding:26px 30px;max-width:1400px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.page-title{font-size:19px;font-weight:600;letter-spacing:-.4px}
+.page-sub{font-size:12px;color:var(--txt3);margin-top:2px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:all .12s;white-space:nowrap}
+.btn svg{width:14px;height:14px;flex-shrink:0}
+.btn-primary{background:var(--acc);color:#fff;border:none}.btn-primary:hover{background:var(--acc-d)}
+.btn-outline{background:var(--surface);color:var(--txt);border:1px solid var(--brd2)}.btn-outline:hover{background:var(--surface2)}
+.btn-success{background:var(--green-l);color:var(--green);border:1px solid #86EFAC}.btn-success:hover{background:#BBF7D0}
+.btn-danger{background:var(--red-l);color:var(--red);border:1px solid #FCA5A5}.btn-danger:hover{background:#FECACA}
+.btn-warn{background:var(--yellow-l);color:var(--yellow);border:1px solid #FDE047}
+.btn-purple{background:var(--purple-l);color:var(--purple);border:1px solid #C4B5FD}
+.btn-stripe{background:var(--stripe);color:#fff;border:none}.btn-stripe:hover{background:#4F46E5}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-sm svg{width:12px;height:12px}
+.btn-xs{padding:3px 8px;font-size:11px}
+.btn-xs svg{width:11px;height:11px}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--brd);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);transition:background .2s,border .2s}
+.stat-grid{display:grid;gap:12px;margin-bottom:20px}
+.sg4{grid-template-columns:repeat(4,1fr)}
+.sg3{grid-template-columns:repeat(3,1fr)}
+.sg2{grid-template-columns:1fr 1fr}
+.stat-card{background:var(--surface);border:1px solid var(--brd);border-radius:var(--radius-lg);padding:14px;box-shadow:var(--shadow)}
+.stat-lbl{font-size:11px;color:var(--txt3);margin-bottom:5px;font-weight:500}
+.stat-val{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.stat-sub{font-size:11px;color:var(--txt3);margin-top:3px}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap}
+.bdg-paid{background:var(--green-l);color:var(--green)}
+.bdg-pending{background:var(--yellow-l);color:var(--yellow)}
+.bdg-overdue{background:var(--red-l);color:var(--red)}
+.bdg-draft{background:var(--surface2);color:var(--txt3)}
+.bdg-sent{background:var(--blue-l);color:var(--blue-d)}
+.bdg-accepted{background:var(--green-l);color:var(--green)}
+.bdg-declined{background:var(--red-l);color:var(--red)}
+.bdg-active{background:var(--green-l);color:var(--green)}
+.bdg-paused{background:var(--yellow-l);color:var(--yellow)}
+.bdg-inactive{background:var(--surface2);color:var(--txt3)}
+.bdg-admin{background:var(--purple-l);color:var(--purple)}
+.bdg-member{background:var(--blue-l);color:var(--blue-d)}
+.bdg-viewer{background:var(--surface2);color:var(--txt2)}
+.bdg-stripe{background:#EEF2FF;color:var(--stripe)}
+
+/* ── TABLES ── */
+.tbl-wrap{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--brd);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10.5px;font-weight:600;color:var(--txt3);padding:8px 12px;border-bottom:1px solid var(--brd);background:var(--surface2);text-transform:uppercase;letter-spacing:.5px}
+td{padding:10px 12px;border-bottom:1px solid var(--brd);color:var(--txt);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{background:var(--surface);transition:background .1s}
+tbody tr:hover{background:var(--surface2)}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:100;display:flex;align-items:flex-start;justify-content:flex-end}
+.modal{background:var(--surface);height:100vh;overflow-y:auto;box-shadow:var(--shadow-md)}
+.modal-hd{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--brd);padding:15px 22px;display:flex;align-items:center;justify-content:space-between;z-index:5}
+.modal-bd{padding:22px}
+.field-lbl{font-size:11px;font-weight:600;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.field-row{display:grid;gap:12px;margin-bottom:12px}
+.fr2{grid-template-columns:1fr 1fr}
+.fr3{grid-template-columns:1fr 1fr 1fr}
+.sec-hd{font-size:12.5px;font-weight:700;color:var(--txt);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--brd)}
+
+/* ── FILTERS / TABS ── */
+.pill-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.pill{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--brd2);color:var(--txt2);background:var(--surface);transition:all .12s}
+.pill.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tab-bar{display:flex;gap:2px;background:var(--surface2);border-radius:8px;padding:3px;width:fit-content;margin-bottom:18px}
+.tab{padding:5px 14px;border-radius:6px;font-size:12.5px;font-weight:500;cursor:pointer;color:var(--txt2);background:transparent;border:none;transition:all .12s}
+.tab.on{background:var(--surface);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.search-bar{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--brd2);border-radius:7px;padding:6px 11px;width:220px}
+.search-bar input{border:none;background:transparent;padding:0;font-size:13px;width:100%}
+.search-bar input:focus{box-shadow:none;border:none}
+
+/* ── TOGGLE ── */
+.toggle{width:36px;height:20px;border-radius:10px;border:none;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0;display:inline-block}
+.toggle-knob{position:absolute;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s;pointer-events:none}
+
+/* ── AVATAR ── */
+.av{border-radius:50%;background:var(--acc-l);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--acc);flex-shrink:0}
+
+/* ── ITEMS TABLE (invoice form) ── */
+.items-table{width:100%;border-collapse:collapse;margin-bottom:8px}
+.items-table th{font-size:10px;font-weight:600;color:var(--txt3);padding:5px 6px;background:var(--surface2);border-bottom:1px solid var(--brd);text-align:left;text-transform:uppercase;letter-spacing:.4px}
+.items-table td{padding:4px 3px;border-bottom:1px solid var(--brd)}
+.items-table input{padding:5px 7px;font-size:12.5px}
+.totals-box{background:var(--surface2);border-radius:8px;padding:13px;margin-top:10px}
+.tot-row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.tot-grand{font-size:14.5px;font-weight:700;border-top:1px solid var(--brd2);padding-top:8px;margin-top:5px}
+
+/* ── INVOICE PREVIEW (print-ready) ── */
+.inv-preview{background:#fff;color:#1e293b;padding:40px;border-radius:var(--radius-lg);border:1px solid #E2E8F0}
+.inv-preview *{font-family:'DM Sans',sans-serif}
+
+/* ── STRIPE MODAL ── */
+.stripe-wrap{background:#fff;border:1px solid #E2E8F0;border-radius:8px;padding:18px}
+.stripe-input{background:#fff;border:1.5px solid #D1D5DB;border-radius:6px;padding:9px 12px;font-size:13.5px;width:100%;font-family:var(--mono);color:#111;outline:none;transition:border .15s}
+.stripe-input:focus{border-color:var(--stripe);box-shadow:0 0 0 3px rgba(99,91,255,.15)}
+.stripe-pay-btn{background:var(--stripe);color:#fff;border:none;border-radius:7px;padding:11px;font-size:14px;font-weight:600;width:100%;cursor:pointer;font-family:var(--font);margin-top:10px;transition:background .15s}
+.stripe-pay-btn:hover{background:#4F46E5}
+.stripe-pay-btn:disabled{background:#9CA3AF;cursor:not-allowed}
+
+/* ── PORTAL ── */
+.portal-frame{border:1px solid var(--brd);border-radius:var(--radius-xl);overflow:hidden;box-shadow:var(--shadow-md)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;background:#1E293B;color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;z-index:999;box-shadow:var(--shadow-md);animation:toast-in .2s ease}
+@keyframes toast-in{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ── COLORS ── */
+.color-swatch{width:27px;height:27px;border-radius:6px;cursor:pointer;border:2px solid transparent;transition:all .12s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.color-swatch.sel{border-color:var(--acc);transform:scale(1.1)}
+
+/* ── MISC ── */
+.empty{text-align:center;padding:50px 20px;color:var(--txt3)}
+.mono{font-family:var(--mono)}
+.info-box{background:var(--blue-l);border:1px solid var(--acc-m);border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--blue-d)}
+.success-box{background:var(--green-l);border:1px solid #86EFAC;border-radius:8px;padding:10px 14px;font-size:12.5px;color:var(--green-d)}
+@media print{.sb,.topbar button,.btn{display:none!important}.main{margin:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo,useEffect,useRef}=React;
+
+/* ─── HELPERS ─── */
+const fmtC=(n,c='USD')=>{try{return new Intl.NumberFormat('en-US',{style:'currency',currency:c||'USD'}).format(n||0)}catch{return`$${(n||0).toFixed(2)}`}};
+const fmtD=d=>d?new Date(d).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'}):'—';
+const tod=()=>new Date().toISOString().split('T')[0];
+const addDays=(n=30)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().split('T')[0]};
+const ini=n=>(n||'?').split(' ').map(x=>x[0]).join('').toUpperCase().slice(0,2);
+const gInv=()=>'INV-'+String(Math.floor(Math.random()*9000)+1000);
+const gEst=()=>'EST-'+String(Math.floor(Math.random()*9000)+1000);
+const gExp=()=>'EXP-'+String(Math.floor(Math.random()*9000)+1000);
+
+/* ─── ICONS ─── */
+const I={
+  dash:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+  inv:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+  est:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="10" y1="9" x2="8" y2="9"/></svg>,
+  pay:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>,
+  client:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  exp:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>,
+  recur:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>,
+  team:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><circle cx="18" cy="7" r="3"/></svg>,
+  portal:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>,
+  report:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+  settings:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>,
+  tax:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>,
+  plus:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  close:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  check:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>,
+  edit:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
+  trash:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>,
+  search:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  eye:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>,
+  pdf:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6M9 17h3"/></svg>,
+  mail:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
+  moon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>,
+  sun:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>,
+  lock:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>,
+  upload:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>,
+  send:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+};
+const Ic=({i,s=14})=><span style={{width:s,height:s,display:'inline-flex',flexShrink:0,alignItems:'center'}}>{i}</span>;
+
+/* ─── STATUS BADGE ─── */
+const SB=({s})=>{
+  const m={paid:'bdg-paid',pending:'bdg-pending',overdue:'bdg-overdue',draft:'bdg-draft',sent:'bdg-sent',accepted:'bdg-accepted',declined:'bdg-declined',active:'bdg-active',paused:'bdg-paused',inactive:'bdg-inactive',admin:'bdg-admin',member:'bdg-member',viewer:'bdg-viewer',stripe:'bdg-stripe'};
+  return <span className={`badge ${m[s]||'bdg-draft'}`}>{s}</span>;
+};
+
+/* ─── TOGGLE ─── */
+const Toggle=({on,onChange})=>(
+  <div onClick={()=>onChange(!on)} className="toggle" style={{background:on?'var(--acc)':'var(--brd2)',cursor:'pointer'}}>
+    <div className="toggle-knob" style={{left:on?'19px':'3px'}}/>
+  </div>
+);
+
+/* ─── TOAST ─── */
+function Toast({msg,onDone}){
+  useEffect(()=>{const t=setTimeout(onDone,2600);return()=>clearTimeout(t)},[]);
+  return <div className="toast">{msg}</div>;
+}
+
+/* ─── SEED DATA ─── */
+/* ─── BRANCH SEED DATA ─── */
+const BRANCH_COLORS=['#2563EB','#7C3AED','#059669','#DC2626','#D97706','#0891B2'];
+const BRANCHES_SEED=[
+  {id:'HQ',name:'HQ — San Francisco',short:'SF-HQ',color:'#2563EB',currency:'USD',timezone:'America/Los_Angeles',manager:'Alex Rivera',email:'hq@meridian.studio',active:true},
+  {id:'NYC',name:'New York Branch',short:'NYC',color:'#7C3AED',currency:'USD',timezone:'America/New_York',manager:'Sam Chen',email:'nyc@meridian.studio',active:true},
+  {id:'LON',name:'London Branch',short:'LON',color:'#059669',currency:'GBP',timezone:'Europe/London',manager:'Jordan Park',email:'london@meridian.studio',active:true},
+  {id:'DXB',name:'Dubai Branch',short:'DXB',color:'#DC2626',currency:'AED',timezone:'Asia/Dubai',manager:'Casey Morgan',email:'dubai@meridian.studio',active:false},
+];
+
+function mkBranchData(bid,color,cur){
+  const pfx=bid+'-';
+  const co={name:'Meridian Studio — '+bid,tagline:'Creative & Technology Agency',email:bid.toLowerCase()+'@meridian.studio',phone:'+1 (415) 555-0120',address:'100 Market Street\n'+bid+' Office',website:'www.meridian.studio',currency:cur||'USD',logo:bid.slice(0,2),accentColor:color||'#2563EB',payTerms:30,bankName:'First Republic Bank',bankAccount:'****'+Math.floor(1000+Math.random()*9000),bankRouting:'321081669',notes:'Payment due within 30 days. Include invoice number on payment.\n\nThank you for your business!'};
+  const clients=[
+    {id:bid+'_C1',branchId:bid,name:'Acme Corp ('+bid+')',email:'billing@acme.com',phone:'+1 555-0100',address:'123 Tech Blvd',currency:cur||'USD',outstanding:4950,portalAccess:true},
+    {id:bid+'_C2',branchId:bid,name:'Globex ('+bid+')',email:'ap@globex.com',phone:'+1 555-0177',address:'456 Innovation Dr',currency:cur||'USD',outstanding:0,portalAccess:true},
+    {id:bid+'_C3',branchId:bid,name:'Initech ('+bid+')',email:'finance@initech.io',phone:'+44 20 0000',address:'10 Business Sq',currency:cur||'USD',outstanding:1980,portalAccess:false},
+  ];
+  const invoices=[
+    {id:pfx+'INV-1001',branchId:bid,clientId:bid+'_C1',clientName:'Acme Corp ('+bid+')',clientEmail:'billing@acme.com',date:'2025-03-15',due:'2025-04-14',status:'paid',items:[{desc:'Web Development',qty:40,rate:150,total:6000}],subtotal:6000,taxes:[{name:'Sales Tax',rate:8.5,amount:510}],taxTotal:510,total:6510,notes:'Thank you!',currency:cur||'USD',paidVia:'stripe',recurring:false},
+    {id:pfx+'INV-1002',branchId:bid,clientId:bid+'_C2',clientName:'Globex ('+bid+')',clientEmail:'ap@globex.com',date:'2025-03-28',due:'2025-04-27',status:'pending',items:[{desc:'Consulting',qty:20,rate:200,total:4000}],subtotal:4000,taxes:[],taxTotal:0,total:4000,notes:'',currency:cur||'USD',paidVia:null,recurring:false},
+    {id:pfx+'INV-1003',branchId:bid,clientId:bid+'_C3',clientName:'Initech ('+bid+')',clientEmail:'finance@initech.io',date:'2025-02-10',due:'2025-03-12',status:'overdue',items:[{desc:'Software License',qty:5,rate:800,total:4000}],subtotal:4000,taxes:[{name:'Sales Tax',rate:8.5,amount:340}],taxTotal:340,total:4340,notes:'Net 30',currency:cur||'USD',paidVia:null,recurring:false},
+  ];
+  const expenses=[
+    {id:pfx+'EXP-001',branchId:bid,desc:'Cloud Services',category:'Software',amount:342,date:'2025-04-01',vendor:'AWS',billable:true,clientId:bid+'_C1',clientName:'Acme Corp ('+bid+')',receipt:true,currency:cur||'USD'},
+    {id:pfx+'EXP-002',branchId:bid,desc:'Office Rent',category:'Office',amount:2800,date:'2025-04-01',vendor:'WeWork',billable:false,clientId:null,clientName:'',receipt:true,currency:cur||'USD'},
+    {id:pfx+'EXP-003',branchId:bid,desc:'Client Lunch',category:'Meals',amount:185,date:'2025-04-08',vendor:'Local Restaurant',billable:true,clientId:bid+'_C2',clientName:'Globex ('+bid+')',receipt:false,currency:cur||'USD'},
+  ];
+  const estimates=[
+    {id:pfx+'EST-2001',branchId:bid,clientId:bid+'_C1',clientName:'Acme Corp ('+bid+')',clientEmail:'billing@acme.com',date:'2025-04-01',expiry:'2025-04-30',status:'sent',items:[{desc:'New Project',qty:60,rate:150,total:9000}],subtotal:9000,taxTotal:765,total:9765,currency:cur||'USD',notes:'Valid 30 days'},
+  ];
+  const recurring=[
+    {id:pfx+'REC-01',branchId:bid,clientName:'Acme Corp ('+bid+')',desc:'Monthly Retainer',amount:3500,freq:'Monthly',nextDate:'2025-05-01',status:'active',currency:cur||'USD'},
+  ];
+  const taxes=[{id:1,name:'Sales Tax',rate:8.5,active:true},{id:2,name:'VAT',rate:20,active:false}];
+  return{co,clients,invoices,expenses,estimates,recurring,taxes};
+}
+
+const DEF_CO={name:'Meridian Studio',tagline:'Creative & Technology Agency',email:'hello@meridian.studio',phone:'+1 (415) 555-0120',address:'100 Market Street, Suite 300\nSan Francisco, CA 94105',website:'www.meridian.studio',currency:'USD',logo:'MS',accentColor:'#2563EB',payTerms:30,bankName:'First Republic Bank',bankAccount:'****7842',bankRouting:'321081669',notes:'Payment is due within 30 days of invoice date. Please include the invoice number on your payment.\n\nThank you for your business!'};
+const DEF_TAXES=[{id:1,name:'Sales Tax',rate:8.5,active:true},{id:2,name:'VAT',rate:20,active:false},{id:3,name:'GST',rate:10,active:false}];
+/* branch-specific client data is generated per branch via mkBranchData */
+
+
+
+const TEAM0=[
+  {id:1,name:'Alex Rivera',email:'alex@meridian.studio',role:'admin',status:'active',joined:'2024-01-15',perms:{invoices:true,expenses:true,clients:true,reports:true,settings:true}},
+  {id:2,name:'Sam Chen',email:'sam@meridian.studio',role:'member',status:'active',joined:'2024-03-01',perms:{invoices:true,expenses:true,clients:true,reports:false,settings:false}},
+  {id:3,name:'Jordan Park',email:'jordan@meridian.studio',role:'viewer',status:'active',joined:'2024-06-10',perms:{invoices:false,expenses:false,clients:true,reports:true,settings:false}},
+];
+const EXP_CATS=['Software','Travel','Office','Meals','Marketing','Utilities','Other'];
+const ACCENT_COLORS=['#2563EB','#7C3AED','#DC2626','#059669','#D97706','#0891B2','#DB2777','#1E293B'];
+
+/* ─── TRANSLATIONS (Arabic / English) ─── */
+const TR={
+  en:{
+    // Nav
+    dashboard:'Dashboard',invoices:'Invoices',estimates:'Estimates',payments:'Payments',
+    expenses:'Expenses',recurring:'Recurring',clients:'Clients',portal:'Customer Portal',
+    team:'Team',taxSettings:'Tax Settings',companyProfile:'Company Profile',reports:'Reports',
+    branches:'Branch Management',consolidated:'Consolidated View',
+    // Invoice form
+    newInvoice:'New Invoice',editInvoice:'Edit Invoice',invoiceDetails:'Invoice Details',
+    client:'Client',selectClient:'Select client…',status:'Status',
+    draft:'Draft',pending:'Pending',paid:'Paid',overdue:'Overdue',
+    invoiceDate:'Invoice Date',dueDate:'Due Date',currency:'Currency',
+    recurringInvoice:'Recurring Invoice',weekly:'Weekly',monthly:'Monthly',quarterly:'Quarterly',yearly:'Yearly',
+    lineItems:'Line items',description:'Description',qty:'Qty',rate:'Rate',total:'Total',
+    addItem:'Add item',applyTaxes:'Apply taxes',
+    subtotal:'Subtotal',totalDue:'Total Due',
+    notes:'Notes / Payment instructions',notesPlaceholder:'Any notes for the client…',
+    preview:'Preview',edit:'Edit',save:'Save',
+    // Invoice preview
+    invoice:'INVOICE',from:'FROM',billTo:'BILL TO',invoiceDetails2:'INVOICE DETAILS',
+    issuedDate:'Issue date',dueDate2:'Due date',
+    paymentDetails:'PAYMENT DETAILS',
+    thankYou:'Thank you for your business!',
+    // General
+    netProfit:'Net profit',search:'Search…',addNew:'Add new',
+    revenue:'Revenue',expenses2:'Expenses',profit:'Profit',outstanding:'Outstanding',
+    status2:'Status',amount:'Amount',date:'Date',actions:'Actions',
+    markPaid:'Mark paid',delete:'Delete',cancel:'Cancel',
+    active:'active',inactive:'inactive',
+    // Email
+    sendEmail:'Send invoice by email',emailTo:'To',subject:'Subject',message:'Message',send:'Send',
+    // Stripe
+    payWithStripe:'Pay with Stripe',amountDue:'Amount due',cardInfo:'Card information',
+    cardNumber:'Card number',nameOnCard:'Name on card',pay:'Pay',processing:'Processing payment…',
+    paymentSuccess:'Payment successful!',
+    // Lang toggle
+    language:'Language',switchLang:'عربي',
+  },
+  ar:{
+    // Nav
+    dashboard:'لوحة التحكم',invoices:'الفواتير',estimates:'عروض الأسعار',payments:'المدفوعات',
+    expenses:'المصروفات',recurring:'الفواتير المتكررة',clients:'العملاء',portal:'بوابة العميل',
+    team:'الفريق',taxSettings:'إعدادات الضريبة',companyProfile:'ملف الشركة',reports:'التقارير',
+    branches:'إدارة الفروع',consolidated:'العرض الموحد',
+    // Invoice form
+    newInvoice:'فاتورة جديدة',editInvoice:'تعديل الفاتورة',invoiceDetails:'تفاصيل الفاتورة',
+    client:'العميل',selectClient:'اختر عميلاً…',status:'الحالة',
+    draft:'مسودة',pending:'معلقة',paid:'مدفوعة',overdue:'متأخرة',
+    invoiceDate:'تاريخ الفاتورة',dueDate:'تاريخ الاستحقاق',currency:'العملة',
+    recurringInvoice:'فاتورة متكررة',weekly:'أسبوعياً',monthly:'شهرياً',quarterly:'ربع سنوي',yearly:'سنوياً',
+    lineItems:'بنود الفاتورة',description:'الوصف',qty:'الكمية',rate:'السعر',total:'الإجمالي',
+    addItem:'إضافة بند',applyTaxes:'تطبيق الضرائب',
+    subtotal:'المجموع الفرعي',totalDue:'المبلغ المستحق',
+    notes:'ملاحظات / تعليمات الدفع',notesPlaceholder:'أي ملاحظات للعميل…',
+    preview:'معاينة',edit:'تعديل',save:'حفظ',
+    // Invoice preview
+    invoice:'فاتورة',from:'من',billTo:'فاتورة إلى',invoiceDetails2:'تفاصيل الفاتورة',
+    issuedDate:'تاريخ الإصدار',dueDate2:'تاريخ الاستحقاق',
+    paymentDetails:'بيانات الدفع',
+    thankYou:'شكراً لتعاملكم معنا!',
+    // General
+    netProfit:'صافي الربح',search:'بحث…',addNew:'إضافة جديد',
+    revenue:'الإيرادات',expenses2:'المصروفات',profit:'الربح',outstanding:'المستحقات',
+    status2:'الحالة',amount:'المبلغ',date:'التاريخ',actions:'الإجراءات',
+    markPaid:'تحديد كمدفوع',delete:'حذف',cancel:'إلغاء',
+    active:'نشط',inactive:'غير نشط',
+    // Email
+    sendEmail:'إرسال الفاتورة بالبريد',emailTo:'إلى',subject:'الموضوع',message:'الرسالة',send:'إرسال',
+    // Stripe
+    payWithStripe:'الدفع عبر Stripe',amountDue:'المبلغ المستحق',cardInfo:'بيانات البطاقة',
+    cardNumber:'رقم البطاقة',nameOnCard:'الاسم على البطاقة',pay:'ادفع',processing:'جارٍ المعالجة…',
+    paymentSuccess:'تم الدفع بنجاح!',
+    // Lang toggle
+    language:'اللغة',switchLang:'English',
+  }
+};
+// Context
+const LangCtx=React.createContext({lang:'en',t:k=>k,isAr:false});
+const useLang=()=>React.useContext(LangCtx);
+
+/* ─── PDF EXPORT ─── */
+function exportPDF(invoice,co){
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF();
+    const ac=co.accentColor||'#2563EB';
+    const rgb=hex=>{const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return[r,g,b]};
+    const[r,g,b]=rgb(ac);
+    doc.setFillColor(r,g,b);doc.rect(0,0,210,14,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(11);doc.setFont('helvetica','bold');
+    // If logo image exists, add it to PDF header
+    if(co.logoImg&&co.logoImg.startsWith('data:image')){
+      try{doc.addImage(co.logoImg,'PNG',14,2,10,10);}catch(e){}
+      doc.text(co.name,28,9.5);
+    } else {
+      doc.text(co.name,14,9.5);
+    }
+    doc.setTextColor(30,41,59);
+    doc.setFontSize(24);doc.setFont('helvetica','bold');
+    doc.text('INVOICE',196,28,{align:'right'});
+    doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(100,116,139);
+    doc.text(invoice.id,196,35,{align:'right'});
+    doc.text(`Date: ${fmtD(invoice.date)}`,196,41,{align:'right'});
+    doc.text(`Due: ${fmtD(invoice.due)}`,196,47,{align:'right'});
+    doc.setTextColor(30,41,59);doc.setFontSize(12);doc.setFont('helvetica','bold');doc.text(co.name,14,28);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,116,139);
+    co.address.split('\n').forEach((l,i)=>doc.text(l,14,35+i*5));
+    doc.text(co.email,14,45);doc.text(co.phone,14,50);
+    doc.setFillColor(r,g,b);doc.rect(0,58,210,0.5,'F');
+    doc.setTextColor(100,116,139);doc.setFontSize(8);doc.text('BILL TO',14,66);
+    doc.setTextColor(30,41,59);doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text(invoice.clientName||'—',14,73);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100,116,139);doc.text(invoice.clientEmail||'',14,79);
+    doc.setFillColor(r,g,b);doc.rect(14,88,182,9,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(9);
+    [[14,'DESCRIPTION'],[110,'QTY'],[136,'RATE'],[172,'AMOUNT']].forEach(([x,h])=>doc.text(h,x+2,94));
+    doc.setTextColor(30,41,59);doc.setFont('helvetica','normal');
+    let y=106;
+    (invoice.items||[]).forEach((item,i)=>{
+      if(i%2===0){doc.setFillColor(248,250,252);doc.rect(14,y-5,182,9,'F')}
+      doc.text(String(item.desc||''),16,y);
+      doc.text(String(item.qty||''),112,y);
+      doc.text(fmtC(item.rate,invoice.currency),138,y);
+      doc.text(fmtC(item.total,invoice.currency),174,y);
+      y+=10;
+    });
+    y+=4;
+    doc.setFillColor(241,245,249);
+    const boxH=(invoice.taxes&&invoice.taxes.length?invoice.taxes.length*8+28:28);
+    doc.rect(120,y,76,boxH,'F');
+    doc.text('Subtotal',122,y+8);doc.text(fmtC(invoice.subtotal,invoice.currency),196-4,y+8,{align:'right'});
+    let ty=y+16;
+    (invoice.taxes||[]).forEach(tx=>{
+      doc.setTextColor(100,116,139);
+      doc.text(`${tx.name} (${tx.rate}%)`,122,ty);
+      doc.text(fmtC(tx.amount,invoice.currency),196-4,ty,{align:'right'});
+      ty+=8;
+    });
+    doc.setFillColor(r,g,b);doc.rect(120,ty,76,11,'F');
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');
+    doc.text('TOTAL DUE',122,ty+7.5);
+    doc.text(fmtC(invoice.total,invoice.currency),196-4,ty+7.5,{align:'right'});
+    if(invoice.notes){
+      const ny=ty+18;
+      doc.setFillColor(248,250,252);doc.rect(14,ny,182,20,'F');
+      doc.setTextColor(100,116,139);doc.setFont('helvetica','normal');doc.setFontSize(8);
+      doc.text('Notes',16,ny+6);doc.setTextColor(30,41,59);doc.text(invoice.notes,16,ny+13,{maxWidth:178});
+    }
+    if(co.bankName){
+      const by=ty+42;
+      doc.setFillColor(240,253,244);doc.rect(14,by,182,16,'F');
+      doc.setTextColor(22,101,52);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.text('PAYMENT DETAILS',16,by+6);
+      doc.setFont('helvetica','normal');doc.text(`${co.bankName}  ·  Account ${co.bankAccount}  ·  Routing ${co.bankRouting}`,16,by+12);
+    }
+    doc.setFillColor(r,g,b);doc.rect(0,282,210,15,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(8);
+    doc.text(`${co.name}  ·  ${co.email}  ·  ${co.website||''}`,105,291,{align:'center'});
+    doc.save(`${invoice.id}.pdf`);
+  }catch(e){alert('PDF export: '+e.message)}
+}
+
+/* ─── INVOICE PREVIEW (bilingual) ─── */
+function InvoicePreview({invoice,co,invLang}){
+  const ac=co.accentColor||'#2563EB';
+  const lang=invLang||invoice?.lang||'en';
+
+  const EnSide=()=>(
+    <div style={{background:'#fff',color:'#1e293b',padding:32,flex:1}}>
+      <div style={{background:ac,margin:'-32px -32px 22px',padding:'14px 32px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          {co.logoImg?(
+            <img src={co.logoImg} alt="logo" style={{width:40,height:40,objectFit:'contain',borderRadius:7,background:'rgba(255,255,255,.95)',padding:3}}/>
+          ):(
+            <div style={{width:40,height:40,borderRadius:7,background:'rgba(255,255,255,.2)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:14}}>{co.logo}</div>
+          )}
+          <div><div style={{color:'#fff',fontWeight:700,fontSize:17}}>{co.name}</div><div style={{color:'rgba(255,255,255,.8)',fontSize:11,marginTop:2}}>{co.tagline}</div></div>
+        </div>
+        <div style={{background:'rgba(255,255,255,.15)',borderRadius:7,padding:'7px 14px',textAlign:'right'}}><div style={{color:'#fff',fontWeight:700,fontSize:16,letterSpacing:2}}>INVOICE</div><div style={{color:'rgba(255,255,255,.8)',fontSize:11}}>{invoice.id}</div></div>
+      </div>
+      <div style={{display:'flex',justifyContent:'space-between',marginBottom:18,gap:16}}>
+        <div><div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>FROM</div>
+          <div style={{fontSize:12,lineHeight:1.7,color:'#475569'}}>{co.address.split('\n').map((l,i)=><div key={i}>{l}</div>)}<div>{co.email}</div></div>
+        </div>
+        <div style={{textAlign:'right'}}><div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>INVOICE DETAILS</div>
+          <div style={{fontSize:12,lineHeight:1.8,color:'#475569'}}>
+            <div>Invoice # <strong style={{color:'#1E293B'}}>{invoice.id}</strong></div>
+            <div>Issue date: {fmtD(invoice.date)}</div>
+            <div>Due: <strong style={{color:'#1E293B'}}>{fmtD(invoice.due)}</strong></div>
+          </div>
+        </div>
+      </div>
+      <div style={{background:'#F8FAFC',borderRadius:7,padding:'8px 12px',marginBottom:18,display:'inline-block'}}>
+        <div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>BILL TO</div>
+        <div style={{fontWeight:700,fontSize:13,color:'#1E293B'}}>{invoice.clientName||'—'}</div>
+        <div style={{fontSize:11.5,color:'#64748B'}}>{invoice.clientEmail||''}</div>
+      </div>
+      <table style={{width:'100%',borderCollapse:'collapse',marginBottom:0}}>
+        <thead><tr style={{background:ac}}>
+          {['Description','Qty','Rate','Amount'].map((h,i)=><th key={h} style={{padding:'7px 9px',color:'#fff',fontSize:10,fontWeight:600,textAlign:i===0?'left':'right',textTransform:'uppercase'}}>{h}</th>)}
+        </tr></thead>
+        <tbody>{(invoice.items||[]).map((item,i)=>(
+          <tr key={i} style={{background:i%2===0?'#fff':'#F8FAFC'}}>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',borderBottom:'1px solid #F1F5F9'}}>{item.desc||'—'}</td>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',textAlign:'right',borderBottom:'1px solid #F1F5F9'}}>{item.qty}</td>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',textAlign:'right',borderBottom:'1px solid #F1F5F9'}}>{fmtC(item.rate,invoice.currency)}</td>
+            <td style={{padding:'8px 9px',fontSize:12,fontWeight:600,color:'#1E293B',textAlign:'right',borderBottom:'1px solid #F1F5F9'}}>{fmtC(item.total,invoice.currency)}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div style={{display:'flex',justifyContent:'flex-end',marginTop:12}}>
+        <div style={{width:200}}>
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#64748B',padding:'3px 0'}}><span>Subtotal</span><span>{fmtC(invoice.subtotal,invoice.currency)}</span></div>
+          {(invoice.taxes||[]).map((tx,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#64748B',padding:'3px 0'}}><span>{tx.name} ({tx.rate}%)</span><span>{fmtC(tx.amount,invoice.currency)}</span></div>)}
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:700,color:ac,borderTop:'2px solid #E2E8F0',paddingTop:7,marginTop:5}}><span>Total Due</span><span>{fmtC(invoice.total,invoice.currency)}</span></div>
+        </div>
+      </div>
+      {co.bankName&&<div style={{marginTop:14,padding:'9px 12px',background:'#F0FDF4',borderRadius:6,border:'1px solid #BBF7D0'}}><div style={{fontSize:9,fontWeight:700,color:'#166534',marginBottom:2}}>PAYMENT DETAILS</div><div style={{fontSize:11.5,color:'#374151'}}>{co.bankName} · {co.bankAccount} · {co.bankRouting}</div></div>}
+      {invoice.notes&&<div style={{marginTop:10,padding:'8px 12px',background:'#F8FAFC',borderRadius:6,fontSize:12,color:'#64748B'}}><strong>Notes:</strong> {invoice.notes}</div>}
+      <div style={{marginTop:18,textAlign:'center',fontSize:10.5,color:'#94A3B8',borderTop:'1px solid #F1F5F9',paddingTop:12}}>{co.name} · {co.email} · {co.website||''}</div>
+    </div>
+  );
+
+  const ArSide=()=>(
+    <div style={{background:'#fff',color:'#1e293b',padding:32,flex:1,direction:'rtl',fontFamily:'Cairo,sans-serif'}}>
+      <div style={{background:ac,margin:'-32px -32px 22px',padding:'14px 32px',display:'flex',justifyContent:'space-between',alignItems:'center',direction:'rtl'}}>
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          {co.logoImg?(
+            <img src={co.logoImg} alt="logo" style={{width:40,height:40,objectFit:'contain',borderRadius:7,background:'rgba(255,255,255,.95)',padding:3}}/>
+          ):(
+            <div style={{width:40,height:40,borderRadius:7,background:'rgba(255,255,255,.2)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:14}}>{co.logo}</div>
+          )}
+          <div><div style={{color:'#fff',fontWeight:700,fontSize:17}}>{co.name}</div><div style={{color:'rgba(255,255,255,.8)',fontSize:11,marginTop:2}}>{co.tagline}</div></div>
+        </div>
+        <div style={{background:'rgba(255,255,255,.15)',borderRadius:7,padding:'7px 14px',textAlign:'left'}}><div style={{color:'#fff',fontWeight:700,fontSize:16,letterSpacing:1,fontFamily:'Cairo,sans-serif'}}>فاتورة</div><div style={{color:'rgba(255,255,255,.8)',fontSize:11}}>{invoice.id}</div></div>
+      </div>
+      <div style={{display:'flex',justifyContent:'space-between',marginBottom:18,gap:16}}>
+        <div style={{textAlign:'right'}}><div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>تفاصيل الفاتورة</div>
+          <div style={{fontSize:12,lineHeight:1.8,color:'#475569'}}>
+            <div>رقم الفاتورة: <strong style={{color:'#1E293B'}}>{invoice.id}</strong></div>
+            <div>تاريخ الإصدار: {fmtD(invoice.date)}</div>
+            <div>تاريخ الاستحقاق: <strong style={{color:'#1E293B'}}>{fmtD(invoice.due)}</strong></div>
+          </div>
+        </div>
+        <div><div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>من</div>
+          <div style={{fontSize:12,lineHeight:1.7,color:'#475569'}}>{co.address.split('\n').map((l,i)=><div key={i}>{l}</div>)}<div>{co.email}</div></div>
+        </div>
+      </div>
+      <div style={{background:'#F8FAFC',borderRadius:7,padding:'8px 12px',marginBottom:18,display:'inline-block',textAlign:'right'}}>
+        <div style={{fontSize:9,fontWeight:700,color:'#94A3B8',letterSpacing:1,marginBottom:2}}>فاتورة إلى</div>
+        <div style={{fontWeight:700,fontSize:13,color:'#1E293B'}}>{invoice.clientName||'—'}</div>
+        <div style={{fontSize:11.5,color:'#64748B'}}>{invoice.clientEmail||''}</div>
+      </div>
+      <table style={{width:'100%',borderCollapse:'collapse',marginBottom:0}}>
+        <thead><tr style={{background:ac}}>
+          {['المبلغ','السعر','الكمية','الوصف'].map((h,i)=><th key={h} style={{padding:'7px 9px',color:'#fff',fontSize:10,fontWeight:600,textAlign:i===3?'right':'left',fontFamily:'Cairo,sans-serif'}}>{h}</th>)}
+        </tr></thead>
+        <tbody>{(invoice.items||[]).map((item,i)=>(
+          <tr key={i} style={{background:i%2===0?'#fff':'#F8FAFC'}}>
+            <td style={{padding:'8px 9px',fontSize:12,fontWeight:600,color:'#1E293B',borderBottom:'1px solid #F1F5F9'}}>{fmtC(item.total,invoice.currency)}</td>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',borderBottom:'1px solid #F1F5F9'}}>{fmtC(item.rate,invoice.currency)}</td>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',borderBottom:'1px solid #F1F5F9'}}>{item.qty}</td>
+            <td style={{padding:'8px 9px',fontSize:12,color:'#374151',textAlign:'right',borderBottom:'1px solid #F1F5F9',fontFamily:'Cairo,sans-serif'}}>{item.descAr||item.desc||'—'}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+      <div style={{display:'flex',justifyContent:'flex-start',marginTop:12}}>
+        <div style={{width:200}}>
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#64748B',padding:'3px 0'}}><span>{fmtC(invoice.subtotal,invoice.currency)}</span><span>المجموع الفرعي</span></div>
+          {(invoice.taxes||[]).map((tx,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',fontSize:12,color:'#64748B',padding:'3px 0'}}><span>{fmtC(tx.amount,invoice.currency)}</span><span>{tx.name} ({tx.rate}%)</span></div>)}
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:14,fontWeight:700,color:ac,borderTop:'2px solid #E2E8F0',paddingTop:7,marginTop:5}}><span>{fmtC(invoice.total,invoice.currency)}</span><span>المبلغ المستحق</span></div>
+        </div>
+      </div>
+      {co.bankName&&<div style={{marginTop:14,padding:'9px 12px',background:'#F0FDF4',borderRadius:6,border:'1px solid #BBF7D0',textAlign:'right'}}><div style={{fontSize:9,fontWeight:700,color:'#166534',marginBottom:2,fontFamily:'Cairo,sans-serif'}}>بيانات الدفع</div><div style={{fontSize:11.5,color:'#374151'}}>{co.bankName} · {co.bankAccount}</div></div>}
+      {(invoice.notesAr||invoice.notes)&&<div style={{marginTop:10,padding:'8px 12px',background:'#F8FAFC',borderRadius:6,fontSize:12,color:'#64748B',textAlign:'right',fontFamily:'Cairo,sans-serif'}}><strong>ملاحظات:</strong> {invoice.notesAr||invoice.notes}</div>}
+      <div style={{marginTop:18,textAlign:'center',fontSize:10.5,color:'#94A3B8',borderTop:'1px solid #F1F5F9',paddingTop:12,fontFamily:'Cairo,sans-serif'}}>{co.name} · {co.email}</div>
+    </div>
+  );
+
+  if(lang==='ar')return <div style={{borderRadius:'var(--radius-lg)',overflow:'hidden',border:'1px solid #E2E8F0'}}><ArSide/></div>;
+  if(lang==='both')return(
+    <div style={{borderRadius:'var(--radius-lg)',overflow:'hidden',border:'1px solid #E2E8F0',display:'flex'}}>
+      <EnSide/><div style={{width:2,background:'#E2E8F0',flexShrink:0}}/><ArSide/>
+    </div>
+  );
+  return <div style={{borderRadius:'var(--radius-lg)',overflow:'hidden',border:'1px solid #E2E8F0'}}><EnSide/></div>;
+}
+
+/* ─── INVOICE FORM ─── */
+function InvoiceForm({invoice,clients,taxes,co,onSave,onClose}){
+  const {t,isAr,lang}=useLang();
+  const blank={id:gInv(),clientId:'',clientName:'',clientEmail:'',date:tod(),due:addDays(co.payTerms||30),status:'draft',items:[{desc:'',descAr:'',qty:1,rate:0,total:0}],subtotal:0,taxes:[],taxTotal:0,total:0,notes:co.notes||'',notesAr:'',currency:co.currency||'USD',paidVia:null,recurring:false,recurFreq:'monthly',lang:'both'};
+  const [form,setForm]=useState(invoice||blank);
+  const [view,setView]=useState('edit');
+  const [invLang,setInvLang]=useState(invoice?.lang||'both'); // 'en','ar','both'
+  const activeTaxes=taxes.filter(t=>t.active);
+
+  const calcTotals=(items,selTaxNames)=>{
+    const sub=parseFloat(items.reduce((a,i)=>a+(i.total||0),0).toFixed(2));
+    const selT=activeTaxes.filter(t=>selTaxNames.includes(t.name));
+    const txLines=selT.map(t=>({name:t.name,rate:t.rate,amount:parseFloat((sub*t.rate/100).toFixed(2))}));
+    const txTot=parseFloat(txLines.reduce((a,t)=>a+t.amount,0).toFixed(2));
+    return{subtotal:sub,taxes:txLines,taxTotal:txTot,total:parseFloat((sub+txTot).toFixed(2))};
+  };
+  const sf=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const si=(idx,k,v)=>{
+    const items=[...form.items];items[idx]={...items[idx],[k]:v};
+    if(k==='qty'||k==='rate')items[idx].total=parseFloat(((items[idx].qty||0)*(items[idx].rate||0)).toFixed(2));
+    const selNames=form.taxes.map(t=>t.name);
+    setForm(f=>({...f,items,...calcTotals(items,selNames)}));
+  };
+  const addItem=()=>{const items=[...form.items,{desc:'',descAr:'',qty:1,rate:0,total:0}];const selNames=form.taxes.map(t=>t.name);setForm(f=>({...f,items,...calcTotals(items,selNames)}))};
+  const delItem=idx=>{if(form.items.length===1)return;const items=form.items.filter((_,i)=>i!==idx);const selNames=form.taxes.map(t=>t.name);setForm(f=>({...f,items,...calcTotals(items,selNames)}))};
+  const setClient=id=>{const c=clients.find(x=>x.id==id);sf('clientId',id);sf('clientName',c?c.name:'');sf('clientEmail',c?c.email:'');sf('currency',c?c.currency:'USD')};
+  const toggleTax=tx=>{
+    const has=form.taxes.some(t=>t.name===tx.name);
+    const newNames=has?form.taxes.filter(t=>t.name!==tx.name).map(t=>t.name):[...form.taxes.map(t=>t.name),tx.name];
+    const tots=calcTotals(form.items,newNames);
+    setForm(f=>({...f,...tots}));
+  };
+  const handleSave=()=>onSave({...form,lang:invLang});
+
+  const LangBtn=({val,label})=>(
+    <button onClick={()=>{setInvLang(val);setForm(f=>({...f,lang:val}));}} className="lang-badge" style={{background:invLang===val?'var(--acc)':'var(--surface)',color:invLang===val?'#fff':'var(--txt2)',borderColor:invLang===val?'var(--acc)':'var(--brd2)',fontSize:12}}>
+      {label}
+    </button>
+  );
+
+  return(
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{width:invLang==='both'?820:700}}>
+        <div className="modal-hd">
+          <div><div style={{fontWeight:600,fontSize:14,fontFamily:isAr?'Cairo,sans-serif':undefined}}>{invoice?t('editInvoice'):t('newInvoice')}</div><div className="mono" style={{fontSize:10.5,color:'var(--txt3)'}}>{form.id}</div></div>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',justifyContent:'flex-end'}}>
+            {/* Invoice language selector */}
+            <div style={{display:'flex',gap:4,background:'var(--surface2)',padding:3,borderRadius:8}}>
+              <LangBtn val="en" label="EN"/>
+              <LangBtn val="ar" label="عربي"/>
+              <LangBtn val="both" label="EN + عربي"/>
+            </div>
+            <button className="btn btn-outline btn-sm" onClick={()=>setView(v=>v==='edit'?'preview':'edit')}><Ic i={view==='edit'?I.eye:I.edit}/>{view==='edit'?t('preview'):t('edit')}</button>
+            <button className="btn btn-warn btn-sm" onClick={()=>exportPDF(form,co)}><Ic i={I.pdf}/>PDF</button>
+            <button className="btn btn-primary btn-sm" onClick={handleSave}><Ic i={I.check}/>{t('save')}</button>
+            <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={onClose}><Ic i={I.close}/></button>
+          </div>
+        </div>
+        <div className="modal-bd">
+          {view==='edit'?(
+            <>
+              <div className="sec-hd">{t('invoiceDetails')}</div>
+              <div className="field-row fr2">
+                <div><div className="field-lbl">{t('client')}</div>
+                  <select value={form.clientId} onChange={e=>setClient(e.target.value)}>
+                    <option value="">{t('selectClient')}</option>
+                    {clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div><div className="field-lbl">{t('status')}</div>
+                  <select value={form.status} onChange={e=>sf('status',e.target.value)}>
+                    <option value="draft">{t('draft')}</option><option value="pending">{t('pending')}</option><option value="paid">{t('paid')}</option><option value="overdue">{t('overdue')}</option>
+                  </select>
+                </div>
+              </div>
+              <div className="field-row fr3">
+                <div><div className="field-lbl">{t('invoiceDate')}</div><input type="date" value={form.date} onChange={e=>sf('date',e.target.value)}/></div>
+                <div><div className="field-lbl">{t('dueDate')}</div><input type="date" value={form.due} onChange={e=>sf('due',e.target.value)}/></div>
+                <div><div className="field-lbl">{t('currency')}</div>
+                  <select value={form.currency} onChange={e=>sf('currency',e.target.value)}>
+                    <option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14,padding:'10px 12px',background:'var(--surface2)',borderRadius:8}}>
+                <Toggle on={form.recurring} onChange={v=>sf('recurring',v)}/>
+                <div style={{fontSize:13,fontWeight:500}}>{t('recurringInvoice')}</div>
+                {form.recurring&&<select value={form.recurFreq} onChange={e=>sf('recurFreq',e.target.value)} style={{width:130,marginLeft:'auto'}}>
+                  <option value="weekly">{t('weekly')}</option><option value="monthly">{t('monthly')}</option><option value="quarterly">{t('quarterly')}</option><option value="yearly">{t('yearly')}</option>
+                </select>}
+              </div>
+              <div className="sec-hd">{t('lineItems')}</div>
+              {/* Show Arabic description column when bilingual or Arabic mode */}
+              <table className="items-table">
+                <thead><tr>
+                  <th style={{width:invLang==='both'?'28%':'40%'}}>{t('description')}</th>
+                  {invLang==='both'&&<th style={{width:'18%',fontFamily:'Cairo,sans-serif',direction:'rtl'}}>الوصف بالعربية</th>}
+                  {invLang==='ar'&&<th style={{width:'40%',fontFamily:'Cairo,sans-serif',direction:'rtl'}}>الوصف</th>}
+                  <th style={{width:'11%'}}>{t('qty')}</th>
+                  <th style={{width:'16%'}}>{t('rate')}</th>
+                  <th style={{width:'16%'}}>{t('total')}</th>
+                  <th style={{width:'5%'}}></th>
+                </tr></thead>
+                <tbody>{form.items.map((item,i)=>(
+                  <tr key={i}>
+                    {(invLang==='en'||invLang==='both')&&<td><input value={item.desc} onChange={e=>si(i,'desc',e.target.value)} placeholder="Item description"/></td>}
+                    {(invLang==='ar'||invLang==='both')&&<td><input value={item.descAr||''} onChange={e=>si(i,'descAr',e.target.value)} placeholder="وصف البند" style={{fontFamily:'Cairo,sans-serif',direction:'rtl',textAlign:'right'}}/></td>}
+                    <td><input type="number" value={item.qty} onChange={e=>si(i,'qty',+e.target.value)} min="0"/></td>
+                    <td><input type="number" value={item.rate} onChange={e=>si(i,'rate',+e.target.value)} min="0"/></td>
+                    <td><input readOnly value={fmtC(item.total,form.currency)} style={{background:'var(--surface2)'}}/></td>
+                    <td><button onClick={()=>delItem(i)} style={{background:'transparent',border:'none',cursor:'pointer',color:'var(--txt3)',display:'flex',padding:4}}><Ic i={I.trash} s={13}/></button></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <button className="btn btn-outline btn-sm" onClick={addItem} style={{marginBottom:14}}><Ic i={I.plus} s={12}/>{t('addItem')}</button>
+              {activeTaxes.length>0&&(
+                <div style={{marginBottom:12}}>
+                  <div className="field-lbl" style={{marginBottom:7}}>{t('applyTaxes')}</div>
+                  <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                    {activeTaxes.map(tx=>{const on=form.taxes.some(tt=>tt.name===tx.name);return(
+                      <button key={tx.id} className={`btn btn-sm ${on?'btn-primary':'btn-outline'}`} onClick={()=>toggleTax(tx)}>{on&&<Ic i={I.check} s={12}/>}{tx.name} {tx.rate}%</button>
+                    )})}
+                  </div>
+                </div>
+              )}
+              <div className="totals-box">
+                <div className="tot-row"><span>{t('subtotal')}</span><span>{fmtC(form.subtotal,form.currency)}</span></div>
+                {(form.taxes||[]).map((tx,i)=><div key={i} className="tot-row" style={{color:'var(--txt3)'}}><span>{tx.name} ({tx.rate}%)</span><span>{fmtC(tx.amount,form.currency)}</span></div>)}
+                <div className="tot-row tot-grand"><span>{t('totalDue')}</span><span style={{color:'var(--acc)'}}>{fmtC(form.total,form.currency)}</span></div>
+              </div>
+              <div style={{marginTop:14,display:'grid',gridTemplateColumns:invLang==='both'?'1fr 1fr':'1fr',gap:10}}>
+                <div>
+                  <div className="field-lbl">{invLang==='ar'?'ملاحظات / تعليمات الدفع':t('notes')}</div>
+                  {invLang!=='ar'&&<textarea value={form.notes} onChange={e=>sf('notes',e.target.value)} rows={3} placeholder={t('notesPlaceholder')}/>}
+                  {invLang==='ar'&&<textarea value={form.notesAr||''} onChange={e=>sf('notesAr',e.target.value)} rows={3} placeholder="ملاحظات للعميل…" style={{fontFamily:'Cairo,sans-serif',direction:'rtl'}}/>}
+                </div>
+                {invLang==='both'&&<div>
+                  <div className="field-lbl" style={{fontFamily:'Cairo,sans-serif',direction:'rtl',textAlign:'right'}}>ملاحظات بالعربية</div>
+                  <textarea value={form.notesAr||''} onChange={e=>sf('notesAr',e.target.value)} rows={3} placeholder="ملاحظات للعميل…" style={{fontFamily:'Cairo,sans-serif',direction:'rtl'}}/>
+                </div>}
+              </div>
+              {/* Language info bar */}
+              <div style={{marginTop:14,padding:'10px 12px',background:'var(--acc-l)',borderRadius:8,fontSize:12.5,color:'var(--blue-d)',display:'flex',alignItems:'center',gap:8}}>
+                <span style={{fontSize:16}}>🌐</span>
+                {invLang==='en'&&<span>Invoice will be printed in <strong>English only</strong></span>}
+                {invLang==='ar'&&<span style={{fontFamily:'Cairo,sans-serif'}}>ستتم طباعة الفاتورة <strong>بالعربية فقط</strong></span>}
+                {invLang==='both'&&<span>Invoice will be printed in <strong>both English & Arabic</strong> — bilingual layout <span style={{fontFamily:'Cairo,sans-serif'}}>(ثنائي اللغة)</span></span>}
+              </div>
+            </>
+          ):(
+            <InvoicePreview invoice={form} co={co} invLang={invLang}/>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── EMAIL MODAL ─── */
+function EmailModal({invoice,co,onClose,onSend}){
+  const [to,setTo]=useState(invoice.clientEmail||'');
+  const [sub,setSub]=useState(`Invoice ${invoice.id} from ${co.name} — ${fmtC(invoice.total,invoice.currency)} due ${fmtD(invoice.due)}`);
+  const [body,setBody]=useState(`Hi ${invoice.clientName},\n\nPlease find your invoice ${invoice.id} for ${fmtC(invoice.total,invoice.currency)}, due on ${fmtD(invoice.due)}.\n\n${co.notes||'Thank you for your business!'}\n\nBest regards,\n${co.name}\n${co.email}\n${co.website||''}`);
+  return(
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{width:520}}>
+        <div className="modal-hd">
+          <div style={{fontWeight:600,fontSize:14}}>Send invoice by email</div>
+          <div style={{display:'flex',gap:6}}>
+            <button className="btn btn-primary btn-sm" onClick={()=>onSend(to,sub,body)}><Ic i={I.send}/>Send</button>
+            <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={onClose}><Ic i={I.close}/></button>
+          </div>
+        </div>
+        <div className="modal-bd">
+          <div className="info-box" style={{marginBottom:16}}>Simulated email — production would send via SendGrid / SMTP.</div>
+          <div style={{marginBottom:10}}><div className="field-lbl">To</div><input value={to} onChange={e=>setTo(e.target.value)}/></div>
+          <div style={{marginBottom:10}}><div className="field-lbl">Subject</div><input value={sub} onChange={e=>setSub(e.target.value)}/></div>
+          <div style={{marginBottom:10}}><div className="field-lbl">Message</div><textarea value={body} onChange={e=>setBody(e.target.value)} rows={9}/></div>
+          <div style={{background:'var(--surface2)',borderRadius:7,padding:'8px 12px',fontSize:12.5,color:'var(--txt2)'}}>
+            Attachment: <strong className="mono">{invoice.id}.pdf</strong> · {fmtC(invoice.total,invoice.currency)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── STRIPE MODAL ─── */
+function StripeModal({invoice,onClose,onPaid}){
+  const [card,setCard]=useState({num:'4242 4242 4242 4242',exp:'12/26',cvc:'',name:''});
+  const [step,setStep]=useState('form');
+  const [loading,setLoading]=useState(false);
+  const pay=()=>{setLoading(true);setTimeout(()=>{setLoading(false);setStep('success');setTimeout(()=>onPaid(invoice.id),1600)},2400)};
+  return(
+    <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div className="modal" style={{width:420}}>
+        <div className="modal-hd">
+          <div style={{display:'flex',alignItems:'center',gap:9}}>
+            <div style={{width:24,height:24,background:'#635BFF',borderRadius:6,display:'flex',alignItems:'center',justifyContent:'center'}}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10" stroke="rgba(99,91,255,.5)" strokeWidth="2"/></svg>
+            </div>
+            <span style={{fontWeight:600,fontSize:14}}>Pay with Stripe</span>
+          </div>
+          <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={onClose}><Ic i={I.close}/></button>
+        </div>
+        <div className="modal-bd">
+          {step==='form'?(
+            <>
+              <div style={{background:'var(--surface2)',borderRadius:9,padding:'13px 16px',marginBottom:18}}>
+                <div style={{fontSize:11,color:'var(--txt3)',marginBottom:2}}>Amount due</div>
+                <div style={{fontSize:24,fontWeight:700}}>{fmtC(invoice.total,invoice.currency)}</div>
+                <div style={{fontSize:12,color:'var(--txt3)'}}>{invoice.id} · {invoice.clientName}</div>
+              </div>
+              <div className="stripe-wrap">
+                <div style={{fontSize:12,fontWeight:600,color:'#374151',marginBottom:10}}>Card information</div>
+                <div style={{marginBottom:8}}><input className="stripe-input" placeholder="1234 1234 1234 1234" value={card.num} onChange={e=>setCard(c=>({...c,num:e.target.value}))}/></div>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
+                  <input className="stripe-input" placeholder="MM / YY" value={card.exp} onChange={e=>setCard(c=>({...c,exp:e.target.value}))}/>
+                  <input className="stripe-input" placeholder="CVC" value={card.cvc} onChange={e=>setCard(c=>({...c,cvc:e.target.value}))} maxLength={4}/>
+                </div>
+                <input className="stripe-input" placeholder="Name on card" value={card.name} onChange={e=>setCard(c=>({...c,name:e.target.value}))}/>
+                <button className="stripe-pay-btn" onClick={pay} disabled={loading}>{loading?'Processing payment…':`Pay ${fmtC(invoice.total,invoice.currency)}`}</button>
+              </div>
+              <div style={{textAlign:'center',fontSize:11.5,color:'var(--txt3)',marginTop:12,display:'flex',alignItems:'center',justifyContent:'center',gap:5}}><Ic i={I.lock} s={12}/>Simulated · no real charges</div>
+            </>
+          ):(
+            <div style={{textAlign:'center',padding:'40px 20px'}}>
+              <div style={{width:64,height:64,borderRadius:'50%',background:'var(--green-l)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 16px'}}>
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div style={{fontWeight:700,fontSize:18,color:'var(--green)',marginBottom:5}}>Payment successful!</div>
+              <div style={{fontSize:13.5,color:'var(--txt3)'}}>{fmtC(invoice.total,invoice.currency)} received for {invoice.id}</div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════════════════ PAGES ══════════════════════════ */
+
+/* ─── DASHBOARD ─── */
+function Dashboard({invoices,expenses,estimates,recurring}){
+  const rev=invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0);
+  const expTot=expenses.reduce((a,e)=>a+e.amount,0);
+  const out=invoices.filter(i=>['pending','overdue'].includes(i.status)).reduce((a,i)=>a+i.total,0);
+  const profit=rev-expTot;
+  const stripe=invoices.filter(i=>i.paidVia==='stripe').reduce((a,i)=>a+i.total,0);
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Dashboard</div><div className="page-sub">April 2025 · Financial overview</div></div></div>
+      <div className="stat-grid sg4">
+        <div className="stat-card"><div className="stat-lbl">Revenue collected</div><div className="stat-val" style={{color:'var(--green)'}}>{fmtC(rev)}</div><div className="stat-sub">{invoices.filter(i=>i.status==='paid').length} paid invoices</div></div>
+        <div className="stat-card"><div className="stat-lbl">Outstanding</div><div className="stat-val" style={{color:'var(--yellow)'}}>{fmtC(out)}</div><div className="stat-sub">{invoices.filter(i=>i.status==='overdue').length} overdue</div></div>
+        <div className="stat-card"><div className="stat-lbl">Total expenses</div><div className="stat-val" style={{color:'var(--red)'}}>{fmtC(expTot)}</div><div className="stat-sub">{expenses.length} transactions</div></div>
+        <div className="stat-card"><div className="stat-lbl">Net profit</div><div className="stat-val" style={{color:profit>=0?'var(--green)':'var(--red)'}}>{fmtC(profit)}</div><div className="stat-sub">Stripe collected: {fmtC(stripe)}</div></div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'1.4fr 1fr',gap:14}}>
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:13.5,marginBottom:12}}>Recent invoices</div>
+          <table><thead><tr><th>Invoice</th><th>Client</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>{invoices.slice(-5).reverse().map(i=>(
+            <tr key={i.id}>
+              <td className="mono" style={{fontSize:11.5}}>{i.id}{i.recurring&&<span style={{marginLeft:6,fontSize:10,background:'var(--purple-l)',color:'var(--purple)',padding:'1px 6px',borderRadius:10}}>rec</span>}</td>
+              <td style={{fontWeight:500}}>{i.clientName}</td>
+              <td style={{fontWeight:600}}>{fmtC(i.total,i.currency)}</td>
+              <td><SB s={i.status}/></td>
+            </tr>
+          ))}</tbody></table>
+        </div>
+        <div className="card">
+          <div style={{fontWeight:600,fontSize:13.5,marginBottom:12}}>Estimates pipeline</div>
+          {estimates.map(e=>(
+            <div key={e.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'7px 0',borderBottom:'1px solid var(--brd)'}}>
+              <div><div style={{fontWeight:500,fontSize:13}}>{e.clientName}</div><div style={{fontSize:11,color:'var(--txt3)'}}>{e.id}</div></div>
+              <div style={{textAlign:'right'}}><div style={{fontWeight:700,fontSize:13}}>{fmtC(e.total,e.currency)}</div><SB s={e.status}/></div>
+            </div>
+          ))}
+          <div style={{marginTop:12,fontSize:12.5,color:'var(--txt3)',textAlign:'center'}}>
+            {estimates.filter(e=>e.status==='accepted').length} accepted · {fmtC(estimates.filter(e=>e.status==='accepted').reduce((a,e)=>a+e.total,0))} won
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── INVOICES ─── */
+function Invoices({invoices,setInvoices,clients,taxes,co,toast}){
+  const [filter,setFilter]=useState('all');
+  const [search,setSearch]=useState('');
+  const [modal,setModal]=useState(null);
+  const [emailM,setEmailM]=useState(null);
+  const [payM,setPayM]=useState(null);
+  const filtered=useMemo(()=>invoices.filter(i=>{
+    if(filter!=='all'&&i.status!==filter)return false;
+    if(search&&!i.clientName.toLowerCase().includes(search.toLowerCase())&&!i.id.toLowerCase().includes(search.toLowerCase()))return false;
+    return true;
+  }),[invoices,filter,search]);
+  const save=inv=>{setInvoices(p=>p.find(x=>x.id===inv.id)?p.map(x=>x.id===inv.id?inv:x):[...p,inv]);setModal(null);toast('Invoice saved')};
+  const del=id=>{if(confirm('Delete invoice?')){setInvoices(p=>p.filter(i=>i.id!==id));toast('Invoice deleted')}};
+  const markPaid=id=>{setInvoices(p=>p.map(i=>i.id===id?{...i,status:'paid'}:i));toast('Marked as paid')};
+  return(
+    <div>
+      <div className="topbar">
+        <div><div className="page-title">Invoices</div><div className="page-sub">{invoices.length} total</div></div>
+        <div style={{display:'flex',gap:7}}>
+          <div className="search-bar"><Ic i={I.search} s={13}/><input placeholder="Search…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+          <button className="btn btn-primary btn-sm" onClick={()=>setModal({})}><Ic i={I.plus}/>New invoice</button>
+        </div>
+      </div>
+      <div className="pill-bar">{['all','draft','pending','paid','overdue'].map(f=><div key={f} className={`pill${filter===f?' on':''}`} onClick={()=>setFilter(f)}>{f.charAt(0).toUpperCase()+f.slice(1)} ({f==='all'?invoices.length:invoices.filter(i=>i.status===f).length})</div>)}</div>
+      <div className="tbl-wrap">
+        {filtered.length===0?<div className="empty">No invoices found</div>:(
+          <table>
+            <thead><tr><th>Invoice #</th><th>Client</th><th>Date</th><th>Due</th><th>Amount</th><th>Status</th><th>Via</th><th>Actions</th></tr></thead>
+            <tbody>{filtered.map(inv=>(
+              <tr key={inv.id}>
+                <td><span className="mono" style={{fontSize:11.5,fontWeight:500}}>{inv.id}</span>{inv.recurring&&<span style={{marginLeft:6,fontSize:10,background:'var(--purple-l)',color:'var(--purple)',padding:'1px 6px',borderRadius:10}}>rec</span>}</td>
+                <td style={{fontWeight:500}}>{inv.clientName}</td>
+                <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(inv.date)}</td>
+                <td style={{color:inv.status==='overdue'?'var(--red)':'var(--txt3)',fontSize:12.5}}>{fmtD(inv.due)}</td>
+                <td style={{fontWeight:700}}>{fmtC(inv.total,inv.currency)}</td>
+                <td><SB s={inv.status}/></td>
+                <td>{inv.paidVia==='stripe'?<span style={{fontSize:11,background:'#EEF2FF',color:'#635BFF',padding:'2px 8px',borderRadius:10,fontWeight:600}}>Stripe</span>:<span style={{color:'var(--txt3)',fontSize:12}}>—</span>}</td>
+                <td>
+                  <div style={{display:'flex',gap:3}}>
+                    <button className="btn btn-outline btn-xs" onClick={()=>setModal(inv)} title="Edit"><Ic i={I.edit} s={11}/></button>
+                    <button className="btn btn-warn btn-xs" onClick={()=>exportPDF(inv,co)} title="PDF"><Ic i={I.pdf} s={11}/></button>
+                    <button className="btn btn-outline btn-xs" onClick={()=>setEmailM(inv)} title="Email" style={{color:'var(--acc)'}}><Ic i={I.mail} s={11}/></button>
+                    {inv.status!=='paid'&&<button className="btn btn-stripe btn-xs" onClick={()=>setPayM(inv)} title="Pay via Stripe"><Ic i={I.pay} s={11}/>Pay</button>}
+                    {inv.status!=='paid'&&<button className="btn btn-success btn-xs" onClick={()=>markPaid(inv.id)} title="Mark paid"><Ic i={I.check} s={11}/></button>}
+                    <button className="btn btn-danger btn-xs" onClick={()=>del(inv.id)} title="Delete"><Ic i={I.trash} s={11}/></button>
+                  </div>
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </div>
+      {modal!==null&&<InvoiceForm invoice={modal.id?modal:null} clients={clients} taxes={taxes} co={co} onSave={save} onClose={()=>setModal(null)}/>}
+      {emailM&&<EmailModal invoice={emailM} co={co} onClose={()=>setEmailM(null)} onSend={(to)=>{setEmailM(null);toast(`Email sent to ${to}`)}}/>}
+      {payM&&<StripeModal invoice={payM} onClose={()=>setPayM(null)} onPaid={id=>{setInvoices(p=>p.map(i=>i.id===id?{...i,status:'paid',paidVia:'stripe'}:i));setPayM(null);toast('Payment received via Stripe')}}/>}
+    </div>
+  );
+}
+
+/* ─── ESTIMATES ─── */
+function Estimates({estimates,setEstimates,clients,setInvoices,taxes,co,toast}){
+  const [modal,setModal]=useState(null);
+  const blank={id:gEst(),clientId:'',clientName:'',clientEmail:'',date:tod(),expiry:addDays(30),status:'draft',items:[{desc:'',qty:1,rate:0,total:0}],subtotal:0,taxTotal:0,total:0,currency:'USD',notes:''};
+  const calcT=(items)=>{const s=parseFloat(items.reduce((a,i)=>a+(i.total||0),0).toFixed(2));return{subtotal:s,taxTotal:parseFloat((s*0.085).toFixed(2)),total:parseFloat((s*1.085).toFixed(2))}};
+  const si=(idx,k,v,form,setForm)=>{const items=[...form.items];items[idx]={...items[idx],[k]:v};if(k==='qty'||k==='rate')items[idx].total=parseFloat(((items[idx].qty||0)*(items[idx].rate||0)).toFixed(2));setForm(f=>({...f,items,...calcT(items)}))};
+  const save=e=>{setEstimates(p=>p.find(x=>x.id===e.id)?p.map(x=>x.id===e.id?e:x):[...p,e]);setModal(null);toast('Estimate saved')};
+  const del=id=>{if(confirm('Delete estimate?')){setEstimates(p=>p.filter(e=>e.id!==id));toast('Deleted')}};
+  const convert=est=>{
+    const inv={id:gInv(),clientId:est.clientId,clientName:est.clientName,clientEmail:est.clientEmail||clients.find(c=>c.id==est.clientId)?.email||'',date:tod(),due:addDays(co.payTerms||30),status:'draft',items:est.items,subtotal:est.subtotal,taxes:[],taxTotal:0,total:est.subtotal,notes:est.notes,currency:est.currency,paidVia:null,recurring:false};
+    setInvoices(p=>[...p,inv]);
+    setEstimates(p=>p.map(e=>e.id===est.id?{...e,status:'accepted'}:e));
+    toast(`Converted to ${inv.id}`);
+  };
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Estimates & Quotes</div><div className="page-sub">{estimates.length} estimates</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal(blank)}><Ic i={I.plus}/>New estimate</button>
+      </div>
+      <div className="stat-grid sg3" style={{marginBottom:18}}>
+        {[['Sent',estimates.filter(e=>e.status==='sent'),'var(--blue-d)','var(--blue-l)'],['Accepted',estimates.filter(e=>e.status==='accepted'),'var(--green)','var(--green-l)'],['Declined',estimates.filter(e=>e.status==='declined'),'var(--red)','var(--red-l)']].map(([l,arr,tc,bg])=>(
+          <div key={l} style={{background:bg,borderRadius:'var(--radius-lg)',padding:14,border:'1px solid var(--brd)'}}>
+            <div style={{fontSize:11,color:tc,opacity:.75,fontWeight:500}}>{l}</div>
+            <div style={{fontSize:20,fontWeight:700,color:tc}}>{arr.length}</div>
+            <div style={{fontSize:12,color:tc,opacity:.65}}>{fmtC(arr.reduce((a,e)=>a+e.total,0))}</div>
+          </div>
+        ))}
+      </div>
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr><th>Estimate #</th><th>Client</th><th>Date</th><th>Expires</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{estimates.map(est=>(
+            <tr key={est.id}>
+              <td className="mono" style={{fontSize:11.5,fontWeight:500}}>{est.id}</td>
+              <td style={{fontWeight:500}}>{est.clientName}</td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(est.date)}</td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(est.expiry)}</td>
+              <td style={{fontWeight:700}}>{fmtC(est.total,est.currency)}</td>
+              <td><SB s={est.status}/></td>
+              <td><div style={{display:'flex',gap:3}}>
+                <button className="btn btn-outline btn-xs" onClick={()=>setModal(est)}><Ic i={I.edit} s={11}/></button>
+                {est.status!=='declined'&&<button className="btn btn-purple btn-xs" onClick={()=>convert(est)}><Ic i={I.inv} s={11}/>Convert</button>}
+                <button className="btn btn-danger btn-xs" onClick={()=>del(est.id)}><Ic i={I.trash} s={11}/></button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:680}}>
+            <div className="modal-hd">
+              <div><div style={{fontWeight:600,fontSize:14}}>Estimate</div><div className="mono" style={{fontSize:10.5,color:'var(--txt3)'}}>{modal.id}</div></div>
+              <div style={{display:'flex',gap:6}}>
+                <button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button>
+                <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button>
+              </div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Client</div>
+                  <select value={modal.clientId} onChange={e=>{const c=clients.find(x=>x.id==e.target.value);setModal(m=>({...m,clientId:e.target.value,clientName:c?c.name:'',clientEmail:c?c.email:'',currency:c?c.currency:'USD'}))}}>
+                    <option value="">Select…</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div><div className="field-lbl">Status</div>
+                  <select value={modal.status} onChange={e=>setModal(m=>({...m,status:e.target.value}))}><option value="draft">Draft</option><option value="sent">Sent</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select>
+                </div>
+              </div>
+              <div className="field-row fr3">
+                <div><div className="field-lbl">Date</div><input type="date" value={modal.date} onChange={e=>setModal(m=>({...m,date:e.target.value}))}/></div>
+                <div><div className="field-lbl">Expiry</div><input type="date" value={modal.expiry} onChange={e=>setModal(m=>({...m,expiry:e.target.value}))}/></div>
+                <div><div className="field-lbl">Currency</div>
+                  <select value={modal.currency} onChange={e=>setModal(m=>({...m,currency:e.target.value}))}><option>USD</option><option>EUR</option><option>GBP</option></select>
+                </div>
+              </div>
+              <div className="sec-hd">Line items</div>
+              <table className="items-table">
+                <thead><tr><th style={{width:'42%'}}>Description</th><th style={{width:'13%'}}>Qty</th><th style={{width:'20%'}}>Rate</th><th style={{width:'20%'}}>Total</th><th style={{width:'5%'}}></th></tr></thead>
+                <tbody>{modal.items.map((item,i)=>(
+                  <tr key={i}>
+                    <td><input value={item.desc} onChange={e=>si(i,'desc',e.target.value,modal,setModal)} placeholder="Item"/></td>
+                    <td><input type="number" value={item.qty} onChange={e=>si(i,'qty',+e.target.value,modal,setModal)} min="0"/></td>
+                    <td><input type="number" value={item.rate} onChange={e=>si(i,'rate',+e.target.value,modal,setModal)} min="0"/></td>
+                    <td><input readOnly value={fmtC(item.total,modal.currency)} style={{background:'var(--surface2)'}}/></td>
+                    <td><button onClick={()=>{if(modal.items.length===1)return;const items=modal.items.filter((_,j)=>j!==i);setModal(m=>({...m,items,...calcT(items)}))}} style={{background:'transparent',border:'none',cursor:'pointer',color:'var(--txt3)',display:'flex',padding:4}}><Ic i={I.trash} s={12}/></button></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <button className="btn btn-outline btn-sm" onClick={()=>{const items=[...modal.items,{desc:'',qty:1,rate:0,total:0}];setModal(m=>({...m,items,...calcT(items)}))}} style={{marginBottom:12}}><Ic i={I.plus} s={12}/>Add item</button>
+              <div className="totals-box">
+                <div className="tot-row"><span>Subtotal</span><span>{fmtC(modal.subtotal,modal.currency)}</span></div>
+                <div className="tot-row" style={{color:'var(--txt3)'}}><span>Tax (8.5%)</span><span>{fmtC(modal.taxTotal,modal.currency)}</span></div>
+                <div className="tot-row tot-grand"><span>Total</span><span style={{color:'var(--acc)'}}>{fmtC(modal.total,modal.currency)}</span></div>
+              </div>
+              <div style={{marginTop:12}}><div className="field-lbl">Notes</div><textarea value={modal.notes} onChange={e=>setModal(m=>({...m,notes:e.target.value}))} rows={2} placeholder="Notes for client…"/></div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── EXPENSES ─── */
+function Expenses({expenses,setExpenses,clients,toast}){
+  const [modal,setModal]=useState(null);
+  const [filter,setFilter]=useState('all');
+  const blank={id:gExp(),desc:'',category:'Software',amount:0,date:tod(),vendor:'',billable:false,clientId:null,clientName:'',receipt:false,currency:'USD'};
+  const save=e=>{setExpenses(p=>p.find(x=>x.id===e.id)?p.map(x=>x.id===e.id?e:x):[...p,e]);setModal(null);toast('Expense saved')};
+  const del=id=>{if(confirm('Delete?')){setExpenses(p=>p.filter(e=>e.id!==id));toast('Deleted')}};
+  const filtered=filter==='all'?expenses:expenses.filter(e=>e.category===filter);
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Expenses</div><div className="page-sub">{expenses.length} items · {fmtC(expenses.reduce((a,e)=>a+e.amount,0))} total</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal(blank)}><Ic i={I.plus}/>Add expense</button>
+      </div>
+      <div className="stat-grid sg3">
+        <div className="stat-card"><div className="stat-lbl">Total</div><div className="stat-val" style={{color:'var(--red)'}}>{fmtC(expenses.reduce((a,e)=>a+e.amount,0))}</div></div>
+        <div className="stat-card"><div className="stat-lbl">Billable</div><div className="stat-val" style={{color:'var(--yellow)'}}>{fmtC(expenses.filter(e=>e.billable).reduce((a,e)=>a+e.amount,0))}</div><div className="stat-sub">{expenses.filter(e=>e.billable).length} items</div></div>
+        <div className="stat-card"><div className="stat-lbl">Non-billable</div><div className="stat-val">{fmtC(expenses.filter(e=>!e.billable).reduce((a,e)=>a+e.amount,0))}</div></div>
+      </div>
+      <div className="pill-bar">{['all',...EXP_CATS].map(c=><div key={c} className={`pill${filter===c?' on':''}`} onClick={()=>setFilter(c)}>{c}</div>)}</div>
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Description</th><th>Category</th><th>Vendor</th><th>Date</th><th>Amount</th><th>Billable</th><th>Receipt</th><th>Actions</th></tr></thead>
+          <tbody>{filtered.map(exp=>(
+            <tr key={exp.id}>
+              <td className="mono" style={{fontSize:11}}>{exp.id}</td>
+              <td style={{fontWeight:500}}>{exp.desc}</td>
+              <td><span className="badge bdg-draft">{exp.category}</span></td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{exp.vendor}</td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(exp.date)}</td>
+              <td style={{fontWeight:700,color:'var(--red)'}}>{fmtC(exp.amount,exp.currency)}</td>
+              <td>{exp.billable?<span className="badge bdg-paid">{exp.clientName||'Yes'}</span>:<span style={{color:'var(--txt3)',fontSize:12}}>No</span>}</td>
+              <td>{exp.receipt?<span className="badge bdg-sent">Attached</span>:<button className="btn btn-outline btn-xs" onClick={()=>{setExpenses(p=>p.map(e=>e.id===exp.id?{...e,receipt:true}:e));toast('Receipt attached')}}><Ic i={I.upload} s={11}/>Upload</button>}</td>
+              <td><div style={{display:'flex',gap:3}}>
+                <button className="btn btn-outline btn-xs" onClick={()=>setModal(exp)}><Ic i={I.edit} s={11}/></button>
+                <button className="btn btn-danger btn-xs" onClick={()=>del(exp.id)}><Ic i={I.trash} s={11}/></button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:460}}>
+            <div className="modal-hd"><div style={{fontWeight:600,fontSize:14}}>Expense</div>
+              <div style={{display:'flex',gap:6}}>
+                <button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button>
+                <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button>
+              </div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2"><div><div className="field-lbl">Description</div><input value={modal.desc} onChange={e=>setModal(m=>({...m,desc:e.target.value}))}/></div>
+              <div><div className="field-lbl">Category</div><select value={modal.category} onChange={e=>setModal(m=>({...m,category:e.target.value}))}>{EXP_CATS.map(c=><option key={c}>{c}</option>)}</select></div></div>
+              <div className="field-row fr3"><div><div className="field-lbl">Amount</div><input type="number" value={modal.amount} onChange={e=>setModal(m=>({...m,amount:+e.target.value}))}/></div>
+              <div><div className="field-lbl">Date</div><input type="date" value={modal.date} onChange={e=>setModal(m=>({...m,date:e.target.value}))}/></div>
+              <div><div className="field-lbl">Currency</div><select value={modal.currency} onChange={e=>setModal(m=>({...m,currency:e.target.value}))}><option>USD</option><option>EUR</option><option>GBP</option></select></div></div>
+              <div className="field-row"><div><div className="field-lbl">Vendor</div><input value={modal.vendor} onChange={e=>setModal(m=>({...m,vendor:e.target.value}))}/></div></div>
+              <div style={{display:'flex',gap:24,marginTop:10}}>
+                <div style={{display:'flex',alignItems:'center',gap:8}}><Toggle on={modal.billable} onChange={v=>setModal(m=>({...m,billable:v}))}/><span style={{fontSize:13}}>Billable to client</span></div>
+                <div style={{display:'flex',alignItems:'center',gap:8}}><Toggle on={modal.receipt} onChange={v=>setModal(m=>({...m,receipt:v}))}/><span style={{fontSize:13}}>Receipt attached</span></div>
+              </div>
+              {modal.billable&&<div className="field-row" style={{marginTop:12}}>
+                <div><div className="field-lbl">Billable to</div>
+                  <select value={modal.clientId||''} onChange={e=>{const c=clients.find(x=>x.id==e.target.value);setModal(m=>({...m,clientId:e.target.value,clientName:c?c.name:''}))}}>
+                    <option value="">Select client…</option>{clients.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── RECURRING ─── */
+function Recurring({recurring,setRecurring,toast}){
+  const [modal,setModal]=useState(null);
+  const blank={id:'REC-'+String(Date.now()).slice(-4),clientName:'',desc:'',amount:0,freq:'Monthly',nextDate:addDays(30),status:'active',currency:'USD'};
+  const save=r=>{setRecurring(p=>p.find(x=>x.id===r.id)?p.map(x=>x.id===r.id?r:x):[...p,r]);setModal(null);toast('Schedule saved')};
+  const del=id=>{if(confirm('Delete schedule?')){setRecurring(p=>p.filter(r=>r.id!==id));toast('Deleted')}};
+  const toggle=id=>setRecurring(p=>p.map(r=>r.id===id?{...r,status:r.status==='active'?'paused':'active'}:r));
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Recurring Invoices</div><div className="page-sub">{recurring.filter(r=>r.status==='active').length} active schedules</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal(blank)}><Ic i={I.plus}/>New schedule</button>
+      </div>
+      <div className="stat-grid sg3" style={{marginBottom:18}}>
+        <div className="stat-card"><div className="stat-lbl">Active</div><div className="stat-val" style={{color:'var(--green)'}}>{recurring.filter(r=>r.status==='active').length}</div></div>
+        <div className="stat-card"><div className="stat-lbl">Paused</div><div className="stat-val" style={{color:'var(--yellow)'}}>{recurring.filter(r=>r.status==='paused').length}</div></div>
+        <div className="stat-card"><div className="stat-lbl">Monthly recurring</div><div className="stat-val" style={{color:'var(--acc)'}}>{fmtC(recurring.filter(r=>r.status==='active'&&r.freq==='Monthly').reduce((a,r)=>a+r.amount,0))}</div></div>
+      </div>
+      <div className="tbl-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Client</th><th>Description</th><th>Amount</th><th>Frequency</th><th>Next date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{recurring.map(r=>(
+            <tr key={r.id}>
+              <td className="mono" style={{fontSize:11}}>{r.id}</td>
+              <td style={{fontWeight:500}}>{r.clientName}</td>
+              <td style={{color:'var(--txt3)'}}>{r.desc}</td>
+              <td style={{fontWeight:700}}>{fmtC(r.amount,r.currency)}</td>
+              <td><span style={{background:'var(--purple-l)',color:'var(--purple)',padding:'2px 8px',borderRadius:10,fontSize:11,fontWeight:500}}>{r.freq}</span></td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(r.nextDate)}</td>
+              <td><SB s={r.status}/></td>
+              <td><div style={{display:'flex',gap:3}}>
+                <button className="btn btn-outline btn-xs" onClick={()=>setModal(r)}><Ic i={I.edit} s={11}/></button>
+                <button className={`btn btn-xs ${r.status==='active'?'btn-warn':'btn-success'}`} onClick={()=>toggle(r.id)}>{r.status==='active'?'Pause':'Resume'}</button>
+                <button className="btn btn-danger btn-xs" onClick={()=>del(r.id)}><Ic i={I.trash} s={11}/></button>
+              </div></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:440}}>
+            <div className="modal-hd"><div style={{fontWeight:600,fontSize:14}}>Recurring schedule</div>
+              <div style={{display:'flex',gap:6}}><button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button><button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button></div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Client name</div><input value={modal.clientName} onChange={e=>setModal(m=>({...m,clientName:e.target.value}))}/></div>
+                <div><div className="field-lbl">Description</div><input value={modal.desc} onChange={e=>setModal(m=>({...m,desc:e.target.value}))}/></div>
+              </div>
+              <div className="field-row fr3">
+                <div><div className="field-lbl">Amount</div><input type="number" value={modal.amount} onChange={e=>setModal(m=>({...m,amount:+e.target.value}))}/></div>
+                <div><div className="field-lbl">Frequency</div><select value={modal.freq} onChange={e=>setModal(m=>({...m,freq:e.target.value}))}><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select></div>
+                <div><div className="field-lbl">Currency</div><select value={modal.currency} onChange={e=>setModal(m=>({...m,currency:e.target.value}))}><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+              </div>
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Next date</div><input type="date" value={modal.nextDate} onChange={e=>setModal(m=>({...m,nextDate:e.target.value}))}/></div>
+                <div><div className="field-lbl">Status</div><select value={modal.status} onChange={e=>setModal(m=>({...m,status:e.target.value}))}><option value="active">Active</option><option value="paused">Paused</option></select></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── PAYMENTS ─── */
+function Payments({invoices,setInvoices,co,toast}){
+  const [tab,setTab]=useState('pending');
+  const [payM,setPayM]=useState(null);
+  const paid=invoices.filter(i=>i.status==='paid');
+  const pending=invoices.filter(i=>['pending','overdue'].includes(i.status));
+  const markPaid=id=>{setInvoices(p=>p.map(i=>i.id===id?{...i,status:'paid'}:i));toast('Marked as paid')};
+  const list=tab==='pending'?pending:paid;
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Payments</div><div className="page-sub">Track incoming payments</div></div></div>
+      <div className="stat-grid sg3">
+        <div className="stat-card"><div className="stat-lbl">Collected</div><div className="stat-val" style={{color:'var(--green)'}}>{fmtC(paid.reduce((a,i)=>a+i.total,0))}</div><div className="stat-sub">{paid.length} payments</div></div>
+        <div className="stat-card"><div className="stat-lbl">Outstanding</div><div className="stat-val" style={{color:'var(--yellow)'}}>{fmtC(pending.reduce((a,i)=>a+i.total,0))}</div><div className="stat-sub">{pending.length} invoices</div></div>
+        <div className="stat-card"><div className="stat-lbl">Collection rate</div><div className="stat-val">{invoices.length?Math.round(paid.length/invoices.length*100):0}%</div><div className="stat-sub">Stripe: {fmtC(paid.filter(i=>i.paidVia==='stripe').reduce((a,i)=>a+i.total,0))}</div></div>
+      </div>
+      <div className="tab-bar">
+        <button className={`tab${tab==='pending'?' on':''}`} onClick={()=>setTab('pending')}>Pending ({pending.length})</button>
+        <button className={`tab${tab==='paid'?' on':''}`} onClick={()=>setTab('paid')}>Paid ({paid.length})</button>
+      </div>
+      <div className="tbl-wrap">
+        {list.length===0?<div className="empty">No {tab} payments</div>:(
+          <table>
+            <thead><tr><th>Invoice</th><th>Client</th><th>Due date</th><th>Amount</th><th>Status</th><th>Via</th>{tab==='pending'&&<th>Actions</th>}</tr></thead>
+            <tbody>{list.map(inv=>(
+              <tr key={inv.id}>
+                <td className="mono" style={{fontSize:11.5,fontWeight:500}}>{inv.id}</td>
+                <td style={{fontWeight:500}}>{inv.clientName}</td>
+                <td style={{color:inv.status==='overdue'?'var(--red)':'var(--txt3)',fontSize:12.5}}>{fmtD(inv.due)}</td>
+                <td style={{fontWeight:700}}>{fmtC(inv.total,inv.currency)}</td>
+                <td><SB s={inv.status}/></td>
+                <td>{inv.paidVia==='stripe'?<span style={{fontSize:11,background:'#EEF2FF',color:'#635BFF',padding:'2px 8px',borderRadius:10,fontWeight:600}}>Stripe</span>:<span style={{color:'var(--txt3)',fontSize:12}}>Manual</span>}</td>
+                {tab==='pending'&&<td><div style={{display:'flex',gap:4}}>
+                  <button className="btn btn-stripe btn-xs" onClick={()=>setPayM(inv)}><Ic i={I.pay} s={11}/>Stripe</button>
+                  <button className="btn btn-success btn-xs" onClick={()=>markPaid(inv.id)}><Ic i={I.check} s={11}/>Manual</button>
+                </div></td>}
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </div>
+      {payM&&<StripeModal invoice={payM} onClose={()=>setPayM(null)} onPaid={id=>{setInvoices(p=>p.map(i=>i.id===id?{...i,status:'paid',paidVia:'stripe'}:i));setPayM(null);toast('Stripe payment received')}}/>}
+    </div>
+  );
+}
+
+/* ─── CLIENTS ─── */
+function Clients({clients,setClients,invoices,toast}){
+  const [search,setSearch]=useState('');
+  const [modal,setModal]=useState(null);
+  const blank={name:'',email:'',phone:'',address:'',currency:'USD',outstanding:0,portalAccess:false};
+  const filtered=clients.filter(c=>c.name.toLowerCase().includes(search.toLowerCase())||c.email.toLowerCase().includes(search.toLowerCase()));
+  const save=c=>{if(c.id)setClients(p=>p.map(x=>x.id===c.id?c:x));else setClients(p=>[...p,{...c,id:Date.now()}]);setModal(null);toast('Client saved')};
+  const del=id=>{if(confirm('Delete client?')){setClients(p=>p.filter(c=>c.id!==id));toast('Deleted')}};
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Clients</div><div className="page-sub">{clients.length} clients</div></div>
+        <div style={{display:'flex',gap:7}}>
+          <div className="search-bar"><Ic i={I.search} s={13}/><input placeholder="Search…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+          <button className="btn btn-primary btn-sm" onClick={()=>setModal(blank)}><Ic i={I.plus}/>Add client</button>
+        </div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12}}>
+        {filtered.map(c=>{
+          const cInv=invoices.filter(i=>i.clientId===c.id);
+          return(
+            <div key={c.id} className="card">
+              <div style={{display:'flex',alignItems:'center',gap:11,marginBottom:11}}>
+                <div className="av" style={{width:38,height:38,fontSize:13}}>{ini(c.name)}</div>
+                <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13.5,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div><div style={{fontSize:11.5,color:'var(--txt3)'}}>{c.email}</div></div>
+              </div>
+              <div style={{borderTop:'1px solid var(--brd)',paddingTop:9,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                  <div><div style={{fontSize:10,color:'var(--txt3)'}}>Invoices</div><div style={{fontWeight:700,fontSize:13}}>{cInv.length}</div></div>
+                  <div><div style={{fontSize:10,color:'var(--txt3)'}}>Balance</div><div style={{fontWeight:700,fontSize:13,color:c.outstanding>0?'var(--yellow)':'var(--green)'}}>{c.outstanding>0?fmtC(c.outstanding):'Clear'}</div></div>
+                </div>
+                <div style={{display:'flex',gap:4,alignItems:'center'}}>
+                  {c.portalAccess&&<span className="badge bdg-sent" style={{fontSize:10}}>Portal</span>}
+                  <button className="btn btn-outline btn-xs" onClick={()=>setModal(c)}><Ic i={I.edit} s={11}/></button>
+                  <button className="btn btn-danger btn-xs" onClick={()=>del(c.id)}><Ic i={I.trash} s={11}/></button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:440}}>
+            <div className="modal-hd"><div style={{fontWeight:600,fontSize:14}}>{modal.id?'Edit client':'New client'}</div>
+              <div style={{display:'flex',gap:6}}><button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button><button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button></div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row"><div><div className="field-lbl">Company name</div><input value={modal.name} onChange={e=>setModal(m=>({...m,name:e.target.value}))} placeholder="Acme Corp"/></div></div>
+              <div className="field-row fr2"><div><div className="field-lbl">Email</div><input value={modal.email} onChange={e=>setModal(m=>({...m,email:e.target.value}))}/></div>
+              <div><div className="field-lbl">Phone</div><input value={modal.phone} onChange={e=>setModal(m=>({...m,phone:e.target.value}))}/></div></div>
+              <div className="field-row"><div><div className="field-lbl">Address</div><textarea value={modal.address} onChange={e=>setModal(m=>({...m,address:e.target.value}))} rows={2}/></div></div>
+              <div className="field-row fr2"><div><div className="field-lbl">Currency</div><select value={modal.currency} onChange={e=>setModal(m=>({...m,currency:e.target.value}))}><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select></div>
+              <div><div className="field-lbl">Outstanding</div><input type="number" value={modal.outstanding} onChange={e=>setModal(m=>({...m,outstanding:+e.target.value}))}/></div></div>
+              <div style={{display:'flex',alignItems:'center',gap:10,marginTop:10}}><Toggle on={modal.portalAccess} onChange={v=>setModal(m=>({...m,portalAccess:v}))}/><span style={{fontSize:13}}>Enable customer portal access</span></div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── PORTAL ─── */
+function Portal({invoices,setInvoices,clients,co}){
+  const [client,setClient]=useState(clients[0]);
+  const [payM,setPayM]=useState(null);
+  const cInv=invoices.filter(i=>i.clientId===client.id);
+  const ac=co.accentColor||'#2563EB';
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Customer Portal</div><div className="page-sub">Preview client-facing portal</div></div></div>
+      <div style={{marginBottom:14}}>
+        <div className="field-lbl" style={{marginBottom:6}}>Preview as client:</div>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          {clients.map(c=><button key={c.id} className={`btn btn-sm ${client.id===c.id?'btn-primary':'btn-outline'}`} onClick={()=>setClient(c)}>{c.name}{!c.portalAccess&&<span style={{fontSize:9,opacity:.7,marginLeft:3}}>(no access)</span>}</button>)}
+        </div>
+      </div>
+      {!client.portalAccess?(
+        <div className="info-box"><Ic i={I.lock} s={14}/> <strong>{client.name}</strong> does not have portal access enabled. Enable it from the Clients page.</div>
+      ):(
+        <div className="portal-frame">
+          <div style={{background:ac,padding:'16px 28px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <div><div style={{color:'#fff',fontWeight:700,fontSize:18}}>{co.name}</div><div style={{color:'rgba(255,255,255,.75)',fontSize:12}}>Client Portal</div></div>
+            <div style={{display:'flex',alignItems:'center',gap:11}}>
+              <div className="av" style={{width:36,height:36,fontSize:13,background:'rgba(255,255,255,.2)',color:'#fff'}}>{ini(client.name)}</div>
+              <div><div style={{color:'#fff',fontWeight:600,fontSize:13.5}}>{client.name}</div><div style={{color:'rgba(255,255,255,.75)',fontSize:11.5}}>{client.email}</div></div>
+            </div>
+          </div>
+          <div style={{background:'#F8FAFC',padding:'22px 28px'}}>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,marginBottom:22}}>
+              {[['Total invoiced',fmtC(cInv.reduce((a,i)=>a+i.total,0)),'#1E40AF','#DBEAFE'],['Amount paid',fmtC(cInv.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0)),'#166534','#DCFCE7'],['Outstanding',fmtC(cInv.filter(i=>['pending','overdue'].includes(i.status)).reduce((a,i)=>a+i.total,0)),'#CA8A04','#FEF9C3']].map(([l,v,tc,bg])=>(
+                <div key={l} style={{background:bg,borderRadius:10,padding:'13px 16px'}}>
+                  <div style={{fontSize:11,color:tc,opacity:.7,fontWeight:500,marginBottom:3}}>{l}</div>
+                  <div style={{fontSize:20,fontWeight:700,color:tc}}>{v}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{background:'#fff',borderRadius:10,border:'1px solid #E2E8F0',overflow:'hidden'}}>
+              <div style={{padding:'12px 18px',borderBottom:'1px solid #E2E8F0',fontWeight:600,fontSize:13.5}}>Invoices</div>
+              {cInv.length===0?<div className="empty">No invoices yet</div>:(
+                <table>
+                  <thead><tr><th>Invoice #</th><th>Due date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody>{cInv.map(inv=>(
+                    <tr key={inv.id}>
+                      <td className="mono" style={{fontSize:11.5,fontWeight:500}}>{inv.id}</td>
+                      <td style={{fontSize:12.5,color:'#64748B'}}>{fmtD(inv.due)}</td>
+                      <td style={{fontWeight:700}}>{fmtC(inv.total,inv.currency)}</td>
+                      <td><SB s={inv.status}/></td>
+                      <td>{inv.status==='paid'?<span style={{fontSize:12,color:'#16A34A',fontWeight:500}}>Paid ✓</span>:
+                        <button style={{background:ac,color:'#fff',border:'none',borderRadius:6,padding:'5px 14px',fontSize:12.5,fontWeight:600,cursor:'pointer',fontFamily:'var(--font)'}} onClick={()=>setPayM(inv)}>Pay now</button>
+                      }</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {payM&&<StripeModal invoice={payM} onClose={()=>setPayM(null)} onPaid={id=>{setInvoices(p=>p.map(i=>i.id===id?{...i,status:'paid',paidVia:'stripe'}:i));setPayM(null)}}/>}
+    </div>
+  );
+}
+
+/* ─── TEAM ─── */
+function Team({team,setTeam,toast}){
+  const [modal,setModal]=useState(null);
+  const [invEmail,setInvEmail]=useState('');
+  const blank={id:Date.now(),name:'',email:'',role:'member',status:'active',joined:tod(),perms:{invoices:true,expenses:false,clients:true,reports:false,settings:false}};
+  const save=m=>{setTeam(p=>p.find(x=>x.id===m.id)?p.map(x=>x.id===m.id?m:x):[...p,m]);setModal(null);toast('Team member saved')};
+  const del=id=>{if(confirm('Remove member?')){setTeam(p=>p.filter(m=>m.id!==id));toast('Removed')}};
+  const PERMS_LBL={invoices:'Invoices',expenses:'Expenses',clients:'Clients',reports:'Reports',settings:'Settings'};
+  const RC={admin:'var(--purple)',member:'var(--blue-d)',viewer:'var(--txt3)'};
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Team</div><div className="page-sub">{team.filter(m=>m.status==='active').length} active members</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal(blank)}><Ic i={I.plus}/>Add member</button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:16}}>
+        {team.map(m=>(
+          <div key={m.id} className="card" style={{display:'flex',gap:12}}>
+            <div className="av" style={{width:42,height:42,fontSize:14,background:m.role==='admin'?'var(--purple-l)':m.role==='member'?'var(--blue-l)':'var(--surface2)',color:RC[m.role]}}>{ini(m.name||m.email)}</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:3,flexWrap:'wrap'}}>
+                <span style={{fontWeight:600,fontSize:13.5}}>{m.name||'—'}</span>
+                <SB s={m.role}/><SB s={m.status}/>
+              </div>
+              <div style={{fontSize:12,color:'var(--txt3)',marginBottom:7}}>{m.email}</div>
+              <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+                {Object.entries(m.perms).filter(([,v])=>v).map(([k])=><span key={k} style={{fontSize:10.5,padding:'2px 7px',borderRadius:10,background:'var(--surface2)',color:'var(--txt2)'}}>{PERMS_LBL[k]}</span>)}
+              </div>
+            </div>
+            <div style={{display:'flex',gap:4,flexShrink:0,flexDirection:'column',alignItems:'flex-end'}}>
+              <button className="btn btn-outline btn-xs" onClick={()=>setModal(m)}><Ic i={I.edit} s={11}/></button>
+              {m.role!=='admin'&&<button className="btn btn-danger btn-xs" onClick={()=>del(m.id)}><Ic i={I.trash} s={11}/></button>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card">
+        <div style={{fontWeight:600,fontSize:13.5,marginBottom:10}}>Invite by email</div>
+        <div style={{display:'flex',gap:8}}>
+          <input placeholder="colleague@company.com" value={invEmail} onChange={e=>setInvEmail(e.target.value)} style={{flex:1}}/>
+          <button className="btn btn-primary btn-sm" onClick={()=>{if(invEmail){toast(`Invite sent to ${invEmail}`);setInvEmail('')}}}>Send invite</button>
+        </div>
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:440}}>
+            <div className="modal-hd"><div style={{fontWeight:600,fontSize:14}}>Team member</div>
+              <div style={{display:'flex',gap:6}}><button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button><button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button></div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2"><div><div className="field-lbl">Full name</div><input value={modal.name} onChange={e=>setModal(m=>({...m,name:e.target.value}))}/></div>
+              <div><div className="field-lbl">Email</div><input value={modal.email} onChange={e=>setModal(m=>({...m,email:e.target.value}))}/></div></div>
+              <div className="field-row fr2"><div><div className="field-lbl">Role</div><select value={modal.role} onChange={e=>setModal(m=>({...m,role:e.target.value}))}><option value="admin">Admin</option><option value="member">Member</option><option value="viewer">Viewer</option></select></div>
+              <div><div className="field-lbl">Status</div><select value={modal.status} onChange={e=>setModal(m=>({...m,status:e.target.value}))}><option value="active">Active</option><option value="inactive">Inactive</option></select></div></div>
+              <div className="sec-hd" style={{marginTop:14}}>Permissions</div>
+              {Object.entries(modal.perms).map(([k,v])=>(
+                <div key={k} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'7px 0',borderBottom:'1px solid var(--brd)'}}>
+                  <span style={{fontSize:13}}>{PERMS_LBL[k]}</span>
+                  <Toggle on={v} onChange={val=>setModal(m=>({...m,perms:{...m.perms,[k]:val}}))}/>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── TAX SETTINGS ─── */
+function TaxSettings({taxes,setTaxes,toast}){
+  const [modal,setModal]=useState(null);
+  const save=t=>{setTaxes(p=>p.find(x=>x.id===t.id)?p.map(x=>x.id===t.id?t:x):[...p,t]);setModal(null);toast('Tax saved')};
+  const del=id=>{setTaxes(p=>p.filter(t=>t.id!==id));toast('Tax deleted')};
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">Tax Settings</div><div className="page-sub">Configure tax rates applied to invoices</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal({id:Date.now(),name:'',rate:0,active:true})}><Ic i={I.plus}/>Add tax rate</button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:12,marginBottom:18}}>
+        {taxes.map(t=>(
+          <div key={t.id} className="card" style={{display:'flex',alignItems:'center',gap:14}}>
+            <div style={{flex:1}}>
+              <div style={{fontWeight:700,fontSize:18,letterSpacing:-.5}}>{t.rate}%</div>
+              <div style={{fontSize:13.5,color:'var(--txt2)',marginBottom:5}}>{t.name}</div>
+              <SB s={t.active?'active':'inactive'}/>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:7,alignItems:'flex-end'}}>
+              <Toggle on={t.active} onChange={v=>setTaxes(p=>p.map(x=>x.id===t.id?{...x,active:v}:x))}/>
+              <div style={{display:'flex',gap:4}}>
+                <button className="btn btn-outline btn-xs" onClick={()=>setModal(t)}><Ic i={I.edit} s={11}/></button>
+                <button className="btn btn-danger btn-xs" onClick={()=>del(t.id)}><Ic i={I.trash} s={11}/></button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card" style={{fontSize:13.5,color:'var(--txt2)',lineHeight:1.7}}>
+        Active tax rates appear as toggleable options when creating invoices. Multiple taxes can be applied to a single invoice — each is calculated on the subtotal and itemized separately on the invoice.
+      </div>
+      {modal&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:360}}>
+            <div className="modal-hd"><div style={{fontWeight:600,fontSize:14}}>Tax rate</div>
+              <div style={{display:'flex',gap:6}}><button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button><button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button></div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2"><div><div className="field-lbl">Tax name</div><input value={modal.name} onChange={e=>setModal(m=>({...m,name:e.target.value}))} placeholder="e.g. VAT, GST"/></div>
+              <div><div className="field-lbl">Rate (%)</div><input type="number" value={modal.rate} onChange={e=>setModal(m=>({...m,rate:+e.target.value}))} min="0" max="100" step="0.1"/></div></div>
+              <div style={{display:'flex',alignItems:'center',gap:10,marginTop:10}}><Toggle on={modal.active} onChange={v=>setModal(m=>({...m,active:v}))}/><span style={{fontSize:13}}>Active on invoices</span></div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── COMPANY PROFILE ─── */
+function CompanyProfile({co,setCo,toast}){
+  const {t,isAr}=useLang();
+  const [form,setForm]=useState({...co});
+  const [dragOver,setDragOver]=useState(false);
+  const [logoTab,setLogoTab]=useState(co.logoImg?'image':'initials');
+  const fileRef=useRef();
+  const sf=(k,v)=>setForm(f=>({...f,[k]:v}));
+
+  /* ── Logo upload handler ── */
+  const handleFile=file=>{
+    if(!file)return;
+    if(!file.type.startsWith('image/')){toast('Please upload an image file (PNG, JPG, SVG, WebP)');return;}
+    if(file.size>2*1024*1024){toast('Image must be under 2 MB');return;}
+    const reader=new FileReader();
+    reader.onload=e=>{
+      sf('logoImg',e.target.result);
+      setLogoTab('image');
+      toast('Logo uploaded successfully');
+    };
+    reader.readAsDataURL(file);
+  };
+  const onFileChange=e=>handleFile(e.target.files[0]);
+  const onDrop=e=>{e.preventDefault();setDragOver(false);handleFile(e.dataTransfer.files[0])};
+  const removeLogo=()=>{sf('logoImg',null);setLogoTab('initials');toast('Logo removed')};
+
+  /* ── Logo preview (used in invoice header preview & throughout) ── */
+  const LogoDisplay=({size=52,fontSize=18,radius=12})=>form.logoImg&&logoTab==='image'?(
+    <img src={form.logoImg} alt="logo" style={{width:size,height:size,borderRadius:radius,objectFit:'contain',background:'#fff',border:'1px solid var(--brd)',padding:3,flexShrink:0}}/>
+  ):(
+    <div style={{width:size,height:size,borderRadius:radius,background:form.accentColor,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize,flexShrink:0}}>{form.logo||'CO'}</div>
+  );
+
+  return(
+    <div>
+      <div className="topbar">
+        <div><div className="page-title">{isAr?'ملف الشركة والعلامة التجارية':'Company Profile & Branding'}</div><div className="page-sub">{isAr?'تفاصيل العمل التي تظهر على الفواتير':'Business details shown on invoices'}</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>{setCo(form);toast(isAr?'تم حفظ ملف الشركة':'Company profile saved')}}><Ic i={I.check}/>{isAr?'حفظ التغييرات':'Save changes'}</button>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+        {/* ── Business Info ── */}
+        <div className="card">
+          <div className="sec-hd">{isAr?'معلومات الشركة':'Business information'}</div>
+          <div className="field-row"><div><div className="field-lbl">{isAr?'اسم الشركة':'Company name'}</div><input value={form.name} onChange={e=>sf('name',e.target.value)}/></div></div>
+          <div className="field-row"><div><div className="field-lbl">{isAr?'الشعار / الوصف':'Tagline'}</div><input value={form.tagline} onChange={e=>sf('tagline',e.target.value)}/></div></div>
+          <div className="field-row fr2">
+            <div><div className="field-lbl">{isAr?'البريد الإلكتروني':'Email'}</div><input value={form.email} onChange={e=>sf('email',e.target.value)}/></div>
+            <div><div className="field-lbl">{isAr?'الهاتف':'Phone'}</div><input value={form.phone} onChange={e=>sf('phone',e.target.value)}/></div>
+          </div>
+          <div className="field-row"><div><div className="field-lbl">{isAr?'العنوان':'Address'}</div><textarea value={form.address} onChange={e=>sf('address',e.target.value)} rows={2}/></div></div>
+          <div className="field-row fr2">
+            <div><div className="field-lbl">{isAr?'الموقع الإلكتروني':'Website'}</div><input value={form.website} onChange={e=>sf('website',e.target.value)}/></div>
+            <div><div className="field-lbl">{isAr?'العملة الافتراضية':'Default currency'}</div>
+              <select value={form.currency} onChange={e=>sf('currency',e.target.value)}><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Branding ── */}
+        <div className="card">
+          <div className="sec-hd">{isAr?'العلامة التجارية والشعار':'Branding & Logo'}</div>
+
+          {/* Logo tab switcher */}
+          <div className="tab-bar" style={{marginBottom:14}}>
+            <button className={`tab${logoTab==='initials'?' on':''}`} onClick={()=>setLogoTab('initials')}>{isAr?'حروف أولية':'Initials'}</button>
+            <button className={`tab${logoTab==='image'?' on':''}`} onClick={()=>setLogoTab('image')}>{isAr?'صورة الشعار':'Upload logo'}</button>
+          </div>
+
+          {logoTab==='initials'&&(
+            <div style={{marginBottom:14}}>
+              <div className="field-lbl" style={{marginBottom:8}}>{isAr?'حروف الشعار (حتى حرفين)':'Logo initials (up to 2 chars)'}</div>
+              <div style={{display:'flex',alignItems:'center',gap:14}}>
+                <LogoDisplay size={58} fontSize={20} radius={13}/>
+                <div style={{flex:1}}>
+                  <input value={form.logo} onChange={e=>sf('logo',e.target.value.slice(0,2).toUpperCase())} maxLength={2} style={{textAlign:'center',fontSize:20,fontWeight:700,width:70,letterSpacing:2}}/>
+                  <div style={{fontSize:11,color:'var(--txt3)',marginTop:5}}>{isAr?'سيظهر هذا على رأس الفاتورة':'Shown on invoice header'}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {logoTab==='image'&&(
+            <div style={{marginBottom:14}}>
+              <div className="field-lbl" style={{marginBottom:8}}>{isAr?'شعار الشركة':'Company logo'}</div>
+
+              {/* Current logo display */}
+              {form.logoImg&&(
+                <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:12,padding:'12px 14px',background:'var(--surface2)',borderRadius:9,border:'1px solid var(--brd)'}}>
+                  <img src={form.logoImg} alt="logo" style={{width:64,height:64,objectFit:'contain',borderRadius:10,background:'#fff',border:'1px solid var(--brd)',padding:4}}/>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:600,fontSize:13.5,marginBottom:3}}>{isAr?'الشعار الحالي':'Current logo'}</div>
+                    <div style={{fontSize:12,color:'var(--txt3)',marginBottom:8}}>{isAr?'PNG، JPG، SVG أو WebP · حتى 2 ميجابايت':'PNG, JPG, SVG or WebP · Max 2 MB'}</div>
+                    <div style={{display:'flex',gap:7}}>
+                      <button className="btn btn-outline btn-sm" onClick={()=>fileRef.current.click()}><Ic i={I.upload} s={12}/>{isAr?'تغيير الشعار':'Change logo'}</button>
+                      <button className="btn btn-danger btn-sm" onClick={removeLogo}><Ic i={I.trash} s={12}/>{isAr?'إزالة':'Remove'}</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Drop zone */}
+              {!form.logoImg&&(
+                <div
+                  onDragOver={e=>{e.preventDefault();setDragOver(true)}}
+                  onDragLeave={()=>setDragOver(false)}
+                  onDrop={onDrop}
+                  onClick={()=>fileRef.current.click()}
+                  style={{
+                    border:`2px dashed ${dragOver?'var(--acc)':'var(--brd2)'}`,
+                    borderRadius:12,padding:'28px 20px',textAlign:'center',cursor:'pointer',
+                    background:dragOver?'var(--acc-l)':'var(--surface2)',
+                    transition:'all .15s',marginBottom:0
+                  }}>
+                  <div style={{width:48,height:48,borderRadius:'50%',background:dragOver?'var(--acc-m)':'var(--brd)',display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 12px'}}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={dragOver?'var(--acc)':'var(--txt3)'} strokeWidth="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+                  </div>
+                  <div style={{fontWeight:600,fontSize:13.5,color:dragOver?'var(--acc)':'var(--txt)',marginBottom:4}}>
+                    {dragOver?(isAr?'أسقط الملف هنا':'Drop your logo here'):(isAr?'اسحب وأفلت شعارك هنا':'Drag & drop your logo here')}
+                  </div>
+                  <div style={{fontSize:12,color:'var(--txt3)',marginBottom:12}}>{isAr?'أو انقر للاختيار من جهازك':'or click to browse your files'}</div>
+                  <div style={{display:'inline-flex',gap:6}}>
+                    {['PNG','JPG','SVG','WebP'].map(f=><span key={f} style={{fontSize:10.5,padding:'2px 8px',background:'var(--surface)',border:'1px solid var(--brd2)',borderRadius:6,color:'var(--txt2)',fontWeight:500}}>{f}</span>)}
+                  </div>
+                  <div style={{fontSize:11,color:'var(--txt3)',marginTop:8}}>{isAr?'الحد الأقصى للحجم: 2 ميجابايت':'Max file size: 2 MB'}</div>
+                </div>
+              )}
+
+              {/* Hidden file input */}
+              <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" style={{display:'none'}} onChange={onFileChange}/>
+            </div>
+          )}
+
+          {/* Accent color */}
+          <div style={{marginBottom:16}}>
+            <div className="field-lbl" style={{marginBottom:8}}>{isAr?'لون التمييز':'Accent color'}</div>
+            <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+              {ACCENT_COLORS.map(c=>(
+                <div key={c} className={`color-swatch${form.accentColor===c?' sel':''}`} style={{background:c}} onClick={()=>sf('accentColor',c)}>
+                  {form.accentColor===c&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Live invoice header preview */}
+          <div className="field-lbl" style={{marginBottom:8}}>{isAr?'معاينة رأس الفاتورة':'Invoice header preview'}</div>
+          <div style={{borderRadius:10,overflow:'hidden',border:'1px solid var(--brd)',boxShadow:'var(--shadow)'}}>
+            <div style={{background:form.accentColor,padding:'13px 18px',display:'flex',alignItems:'center',gap:12}}>
+              {/* Show actual logo or initials box */}
+              {form.logoImg&&logoTab==='image'?(
+                <img src={form.logoImg} alt="logo" style={{width:42,height:42,objectFit:'contain',borderRadius:8,background:'rgba(255,255,255,.95)',padding:4,flexShrink:0}}/>
+              ):(
+                <div style={{width:42,height:42,borderRadius:8,background:'rgba(255,255,255,.2)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:16,flexShrink:0}}>{form.logo||'CO'}</div>
+              )}
+              <div style={{flex:1}}>
+                <div style={{color:'#fff',fontWeight:700,fontSize:15,letterSpacing:-.2}}>{form.name||'Company Name'}</div>
+                <div style={{color:'rgba(255,255,255,.75)',fontSize:11,marginTop:1}}>{form.tagline||'Your tagline here'}</div>
+              </div>
+              <div style={{textAlign:'right'}}>
+                <div style={{color:'rgba(255,255,255,.6)',fontSize:9,letterSpacing:1,textTransform:'uppercase',marginBottom:2}}>{isAr?'فاتورة':'Invoice'}</div>
+                <div style={{color:'#fff',fontWeight:700,fontSize:13,fontFamily:'var(--mono)'}}>INV-XXXX</div>
+              </div>
+            </div>
+            <div style={{padding:'10px 18px',fontSize:12,color:'var(--txt3)',background:'var(--surface2)',display:'flex',alignItems:'center',gap:6}}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              {isAr?'هكذا سيبدو رأس فاتورتك':'This is how your invoice header will look'}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Payment Settings ── */}
+        <div className="card">
+          <div className="sec-hd">{isAr?'إعدادات الدفع':'Payment settings'}</div>
+          <div className="field-row fr2">
+            <div><div className="field-lbl">{isAr?'مدة السداد الافتراضية (أيام)':'Default payment terms (days)'}</div><input type="number" value={form.payTerms} onChange={e=>sf('payTerms',+e.target.value)} min="1"/></div>
+            <div><div className="field-lbl">{isAr?'اسم البنك':'Bank name'}</div><input value={form.bankName} onChange={e=>sf('bankName',e.target.value)}/></div>
+          </div>
+          <div className="field-row fr2">
+            <div><div className="field-lbl">{isAr?'رقم الحساب':'Account number'}</div><input value={form.bankAccount} onChange={e=>sf('bankAccount',e.target.value)}/></div>
+            <div><div className="field-lbl">{isAr?'رقم التوجيه':'Routing number'}</div><input value={form.bankRouting} onChange={e=>sf('bankRouting',e.target.value)}/></div>
+          </div>
+        </div>
+
+        {/* ── Default Notes ── */}
+        <div className="card">
+          <div className="sec-hd">{isAr?'ملاحظات الفاتورة الافتراضية':'Default invoice notes'}</div>
+          <textarea value={form.notes} onChange={e=>sf('notes',e.target.value)} rows={6} placeholder={isAr?'الملاحظات الافتراضية التي تظهر على كل فاتورة…':'Default notes shown on every invoice…'}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── REPORTS ─── */
+/* ══════════════════════════ ACCOUNTING ENGINE ══════════════════════════ */
+
+/* Double-entry accounting: every invoice/expense generates journal entries */
+function buildJournalEntries(invoices, expenses) {
+  const entries = [];
+  let jNum = 1;
+
+  // From invoices
+  invoices.forEach(inv => {
+    if (inv.status === 'draft') return;
+    const ref = `J-${String(jNum++).padStart(4,'0')}`;
+    const date = inv.date;
+
+    if (inv.status === 'paid') {
+      // Cash received: Dr Cash, Cr Accounts Receivable (or Revenue directly)
+      entries.push({ ref, date, desc: `Invoice ${inv.id} — ${inv.clientName}`, account: 'Cash & Bank', type: 'debit', amount: inv.total, currency: inv.currency, category: 'asset', invId: inv.id });
+      entries.push({ ref, date, desc: `Invoice ${inv.id} — ${inv.clientName}`, account: 'Service Revenue', type: 'credit', amount: inv.subtotal, currency: inv.currency, category: 'revenue', invId: inv.id });
+      if (inv.taxTotal > 0) entries.push({ ref, date, desc: `Tax on ${inv.id}`, account: 'Tax Payable', type: 'credit', amount: inv.taxTotal, currency: inv.currency, category: 'liability', invId: inv.id });
+    } else {
+      // Accrual: Dr Accounts Receivable, Cr Revenue
+      entries.push({ ref, date, desc: `Invoice ${inv.id} — ${inv.clientName}`, account: 'Accounts Receivable', type: 'debit', amount: inv.total, currency: inv.currency, category: 'asset', invId: inv.id });
+      entries.push({ ref, date, desc: `Invoice ${inv.id} — ${inv.clientName}`, account: 'Service Revenue', type: 'credit', amount: inv.subtotal, currency: inv.currency, category: 'revenue', invId: inv.id });
+      if (inv.taxTotal > 0) entries.push({ ref, date, desc: `Tax on ${inv.id}`, account: 'Tax Payable', type: 'credit', amount: inv.taxTotal, currency: inv.currency, category: 'liability', invId: inv.id });
+    }
+  });
+
+  // From expenses
+  expenses.forEach(exp => {
+    const ref = `J-${String(jNum++).padStart(4,'0')}`;
+    const acctMap = { Software:'Software Expense', Travel:'Travel Expense', Office:'Office Expense', Meals:'Meals & Entertainment', Marketing:'Marketing Expense', Utilities:'Utilities Expense', Other:'General Expense' };
+    const acct = acctMap[exp.category] || 'General Expense';
+    entries.push({ ref, date: exp.date, desc: `${exp.desc} — ${exp.vendor}`, account: acct, type: 'debit', amount: exp.amount, currency: exp.currency, category: 'expense', expId: exp.id });
+    entries.push({ ref, date: exp.date, desc: `${exp.desc} — ${exp.vendor}`, account: exp.receipt ? 'Cash & Bank' : 'Accounts Payable', type: 'credit', amount: exp.amount, currency: exp.currency, category: exp.receipt ? 'asset' : 'liability', expId: exp.id });
+  });
+
+  return entries.sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+
+function buildLedger(entries) {
+  const ledger = {};
+  entries.forEach(e => {
+    if (!ledger[e.account]) ledger[e.account] = { account: e.account, category: e.category, entries: [], totalDebit: 0, totalCredit: 0, balance: 0 };
+    ledger[e.account].entries.push(e);
+    if (e.type === 'debit') ledger[e.account].totalDebit += e.amount;
+    else ledger[e.account].totalCredit += e.amount;
+  });
+  // Compute balance (debit-normal for assets/expenses, credit-normal for liabilities/revenue/equity)
+  Object.values(ledger).forEach(acc => {
+    const isDebitNormal = ['asset','expense'].includes(acc.category);
+    acc.balance = isDebitNormal ? acc.totalDebit - acc.totalCredit : acc.totalCredit - acc.totalDebit;
+  });
+  return ledger;
+}
+
+function buildTrialBalance(ledger) {
+  return Object.values(ledger).map(acc => ({
+    account: acc.account,
+    category: acc.category,
+    debit: ['asset','expense'].includes(acc.category) ? acc.balance : 0,
+    credit: ['liability','revenue','equity'].includes(acc.category) ? acc.balance : 0,
+  })).sort((a, b) => {
+    const order = ['asset','liability','equity','revenue','expense'];
+    return order.indexOf(a.category) - order.indexOf(b.category);
+  });
+}
+
+/* ─── CATEGORY COLOR ─── */
+const CAT_COLOR = { asset:'#1e40af', liability:'#991b1b', equity:'#5b21b6', revenue:'#166534', expense:'#92400e' };
+const CAT_BG = { asset:'#dbeafe', liability:'#fee2e2', equity:'#ede9fe', revenue:'#dcfce7', expense:'#fef3c7' };
+const CAT_LABEL = { asset:'Asset', liability:'Liability', equity:'Equity', revenue:'Revenue', expense:'Expense' };
+
+function AccBadge({cat}){
+  return <span style={{background:CAT_BG[cat]||'#f1f5f9',color:CAT_COLOR[cat]||'#475569',padding:'2px 8px',borderRadius:10,fontSize:10.5,fontWeight:600,textTransform:'capitalize'}}>{CAT_LABEL[cat]||cat}</span>;
+}
+
+/* ─── FULL ACCOUNTING REPORTS ─── */
+function AccountingReports({invoices, expenses}) {
+  const [activeTab, setActiveTab] = useState('journal');
+  const [search, setSearch] = useState('');
+
+  const entries = buildJournalEntries(invoices, expenses);
+  const ledger  = buildLedger(entries);
+  const tb      = buildTrialBalance(ledger);
+
+  // Totals for summary
+  const revenue     = invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.subtotal,0);
+  const taxPayable  = invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.taxTotal,0);
+  const ar          = invoices.filter(i=>['pending','overdue'].includes(i.status)).reduce((a,i)=>a+i.total,0);
+  const cash        = invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0) - expenses.filter(e=>e.receipt).reduce((a,e)=>a+e.amount,0);
+  const expTotal    = expenses.reduce((a,e)=>a+e.amount,0);
+  const netIncome   = revenue - expTotal;
+  const ap          = expenses.filter(e=>!e.receipt).reduce((a,e)=>a+e.amount,0);
+  const totalAssets = cash + ar;
+  const totalLiab   = taxPayable + ap;
+  const equity      = totalAssets - totalLiab;
+
+  const TABS = [
+    {id:'journal',    label:'Journal'},
+    {id:'ledger',     label:'Ledger'},
+    {id:'trial',      label:'Trial Balance'},
+    {id:'pl',         label:'P & L'},
+    {id:'cashflow',   label:'Cash Flow'},
+    {id:'balance',    label:'Balance Sheet'},
+  ];
+
+  const Print=({title})=>(
+    <button className="btn btn-outline btn-sm" onClick={()=>window.print()} style={{marginLeft:'auto'}}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print / Export
+    </button>
+  );
+
+  const filteredEntries = entries.filter(e =>
+    !search || e.account.toLowerCase().includes(search.toLowerCase()) ||
+    e.desc.toLowerCase().includes(search.toLowerCase()) || e.ref.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div>
+      <div className="topbar">
+        <div><div className="page-title">Accounting Reports</div><div className="page-sub">Full double-entry accounting · Auto-generated from invoices & expenses</div></div>
+      </div>
+
+      {/* Summary KPIs */}
+      <div className="stat-grid sg4" style={{marginBottom:18}}>
+        <div className="stat-card"><div className="stat-lbl">Total Revenue</div><div className="stat-val" style={{color:'var(--green)'}}>{fmtC(revenue)}</div><div className="stat-sub">From paid invoices</div></div>
+        <div className="stat-card"><div className="stat-lbl">Total Expenses</div><div className="stat-val" style={{color:'var(--red)'}}>{fmtC(expTotal)}</div><div className="stat-sub">{expenses.length} transactions</div></div>
+        <div className="stat-card"><div className="stat-lbl">Net Income</div><div className="stat-val" style={{color:netIncome>=0?'var(--green)':'var(--red)'}}>{fmtC(netIncome)}</div><div className="stat-sub">Revenue − Expenses</div></div>
+        <div className="stat-card"><div className="stat-lbl">Total Assets</div><div className="stat-val" style={{color:'#1e40af'}}>{fmtC(totalAssets)}</div><div className="stat-sub">Cash + Receivables</div></div>
+      </div>
+
+      {/* Tab bar */}
+      <div className="tab-bar" style={{marginBottom:18,width:'100%',justifyContent:'space-between'}}>
+        {TABS.map(tb=>(
+          <button key={tb.id} className={`tab${activeTab===tb.id?' on':''}`} onClick={()=>setActiveTab(tb.id)} style={{flex:1,textAlign:'center'}}>{tb.label}</button>
+        ))}
+      </div>
+
+      {/* ── JOURNAL ── */}
+      {activeTab==='journal'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div className="search-bar" style={{flex:1}}><Ic i={I.search} s={13}/><input placeholder="Search entries…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+            <div style={{fontSize:12.5,color:'var(--txt3)'}}>{filteredEntries.length} entries</div>
+            <Print title="Journal"/>
+          </div>
+          <div className="card" style={{padding:0,overflow:'hidden'}}>
+            <div style={{padding:'10px 16px',background:'var(--acc)',color:'#fff',fontWeight:600,fontSize:13,display:'flex',justifyContent:'space-between'}}>
+              <span>General Journal</span><span style={{fontSize:11,opacity:.8}}>Double-entry bookkeeping</span>
+            </div>
+            <table>
+              <thead><tr><th>Ref #</th><th>Date</th><th>Account</th><th>Description</th><th>Category</th><th style={{textAlign:'right'}}>Debit</th><th style={{textAlign:'right'}}>Credit</th></tr></thead>
+              <tbody>
+                {filteredEntries.map((e,i)=>(
+                  <tr key={i} style={{background:i%4<2?'var(--surface)':'var(--surface2)'}}>
+                    <td className="mono" style={{fontSize:11,color:'var(--txt3)'}}>{e.ref}</td>
+                    <td style={{fontSize:12,color:'var(--txt3)'}}>{fmtD(e.date)}</td>
+                    <td style={{fontWeight:500,paddingLeft: e.type==='credit'?32:12}}>{e.account}</td>
+                    <td style={{fontSize:12,color:'var(--txt2)',maxWidth:200,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{e.desc}</td>
+                    <td><AccBadge cat={e.category}/></td>
+                    <td style={{textAlign:'right',fontWeight:e.type==='debit'?600:400,color:e.type==='debit'?'var(--green)':'var(--txt3)'}}>{e.type==='debit'?fmtC(e.amount,e.currency):'—'}</td>
+                    <td style={{textAlign:'right',fontWeight:e.type==='credit'?600:400,color:e.type==='credit'?'var(--red)':'var(--txt3)'}}>{e.type==='credit'?fmtC(e.amount,e.currency):'—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {/* Journal totals */}
+            <div style={{padding:'10px 16px',background:'var(--surface2)',borderTop:'2px solid var(--brd)',display:'flex',justifyContent:'flex-end',gap:40,fontSize:13,fontWeight:600}}>
+              <span>Total Debits: <span style={{color:'var(--green)'}}>{fmtC(filteredEntries.filter(e=>e.type==='debit').reduce((a,e)=>a+e.amount,0))}</span></span>
+              <span>Total Credits: <span style={{color:'var(--red)'}}>{fmtC(filteredEntries.filter(e=>e.type==='credit').reduce((a,e)=>a+e.amount,0))}</span></span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── LEDGER ── */}
+      {activeTab==='ledger'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div style={{fontSize:13.5,fontWeight:600}}>General Ledger</div>
+            <div style={{fontSize:12,color:'var(--txt3)',marginLeft:8}}>{Object.keys(ledger).length} accounts</div>
+            <Print title="Ledger"/>
+          </div>
+          <div style={{display:'grid',gap:14}}>
+            {Object.values(ledger).sort((a,b)=>{
+              const ord=['asset','liability','equity','revenue','expense'];
+              return ord.indexOf(a.category)-ord.indexOf(b.category);
+            }).map(acc=>(
+              <div key={acc.account} className="card" style={{padding:0,overflow:'hidden',borderLeft:`4px solid ${CAT_COLOR[acc.category]||'var(--brd)'}`}}>
+                <div style={{padding:'10px 16px',display:'flex',alignItems:'center',gap:12,background:'var(--surface2)',borderBottom:'1px solid var(--brd)'}}>
+                  <div style={{flex:1}}>
+                    <div style={{fontWeight:600,fontSize:14}}>{acc.account}</div>
+                    <AccBadge cat={acc.category}/>
+                  </div>
+                  <div style={{display:'flex',gap:20,fontSize:12.5}}>
+                    <span style={{color:'var(--green)'}}>Dr: <strong>{fmtC(acc.totalDebit)}</strong></span>
+                    <span style={{color:'var(--red)'}}>Cr: <strong>{fmtC(acc.totalCredit)}</strong></span>
+                    <span style={{fontWeight:700,color:acc.balance>=0?'var(--acc)':'var(--red)'}}>Balance: {fmtC(Math.abs(acc.balance))} {acc.balance<0?'(Cr)':'(Dr)'}</span>
+                  </div>
+                </div>
+                <table>
+                  <thead><tr><th>Date</th><th>Description</th><th style={{textAlign:'right'}}>Debit</th><th style={{textAlign:'right'}}>Credit</th><th style={{textAlign:'right'}}>Running Balance</th></tr></thead>
+                  <tbody>{(()=>{
+                    let running=0;
+                    return acc.entries.map((e,i)=>{
+                      const isDebitNormal=['asset','expense'].includes(acc.category);
+                      running += e.type==='debit'?(isDebitNormal?e.amount:-e.amount):(isDebitNormal?-e.amount:e.amount);
+                      return(
+                        <tr key={i}>
+                          <td style={{fontSize:12,color:'var(--txt3)'}}>{fmtD(e.date)}</td>
+                          <td style={{fontSize:12.5}}>{e.desc}</td>
+                          <td style={{textAlign:'right',color:'var(--green)',fontWeight:e.type==='debit'?600:400}}>{e.type==='debit'?fmtC(e.amount):''}</td>
+                          <td style={{textAlign:'right',color:'var(--red)',fontWeight:e.type==='credit'?600:400}}>{e.type==='credit'?fmtC(e.amount):''}</td>
+                          <td style={{textAlign:'right',fontWeight:600,color:running>=0?'var(--acc)':'var(--red)'}}>{fmtC(Math.abs(running))}</td>
+                        </tr>
+                      );
+                    });
+                  })()}</tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── TRIAL BALANCE ── */}
+      {activeTab==='trial'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div style={{fontSize:13.5,fontWeight:600}}>Trial Balance</div>
+            <Print title="Trial Balance"/>
+          </div>
+          <div className="card" style={{padding:0,overflow:'hidden'}}>
+            <div style={{padding:'10px 18px',background:'var(--acc)',color:'#fff',fontWeight:600,fontSize:13,display:'flex',justifyContent:'space-between'}}>
+              <span>Trial Balance — All Accounts</span>
+              <span style={{fontSize:11,opacity:.8}}>As of {fmtD(new Date().toISOString().split('T')[0])}</span>
+            </div>
+            <table>
+              <thead><tr><th>Account Name</th><th>Type</th><th style={{textAlign:'right'}}>Debit ($)</th><th style={{textAlign:'right'}}>Credit ($)</th></tr></thead>
+              <tbody>
+                {['asset','liability','equity','revenue','expense'].map(cat=>{
+                  const rows=tb.filter(r=>r.category===cat);
+                  if(!rows.length)return null;
+                  return [
+                    <tr key={'hdr-'+cat} style={{background:CAT_BG[cat]}}>
+                      <td colSpan={4} style={{fontWeight:700,color:CAT_COLOR[cat],fontSize:11.5,textTransform:'uppercase',letterSpacing:.5,padding:'6px 12px'}}>{CAT_LABEL[cat]}s</td>
+                    </tr>,
+                    ...rows.map((r,i)=>(
+                      <tr key={r.account}>
+                        <td style={{paddingLeft:24,fontWeight:500}}>{r.account}</td>
+                        <td><AccBadge cat={r.category}/></td>
+                        <td style={{textAlign:'right',color:'var(--green)',fontWeight:r.debit>0?600:400}}>{r.debit>0?fmtC(r.debit):'—'}</td>
+                        <td style={{textAlign:'right',color:'var(--red)',fontWeight:r.credit>0?600:400}}>{r.credit>0?fmtC(r.credit):'—'}</td>
+                      </tr>
+                    ))
+                  ];
+                })}
+              </tbody>
+            </table>
+            {/* TB footer */}
+            <div style={{padding:'12px 18px',background:'var(--surface2)',borderTop:'2px solid var(--brd)',display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:12}}>
+              <div/>
+              <div style={{textAlign:'right',fontWeight:700,fontSize:13}}>
+                Total Debits: <span style={{color:'var(--green)'}}>{fmtC(tb.reduce((a,r)=>a+r.debit,0))}</span>
+              </div>
+              <div style={{textAlign:'right',fontWeight:700,fontSize:13}}>
+                Total Credits: <span style={{color:'var(--red)'}}>{fmtC(tb.reduce((a,r)=>a+r.credit,0))}</span>
+              </div>
+            </div>
+            {(()=>{const dif=Math.abs(tb.reduce((a,r)=>a+r.debit,0)-tb.reduce((a,r)=>a+r.credit,0));return dif<0.01?(
+              <div style={{padding:'8px 18px',background:'var(--green-l)',borderTop:'1px solid #86efac',color:'var(--green)',fontWeight:600,fontSize:13,display:'flex',alignItems:'center',gap:7}}>
+                <Ic i={I.check} s={14}/>Trial Balance is balanced — Debits equal Credits
+              </div>
+            ):(
+              <div style={{padding:'8px 18px',background:'var(--red-l)',borderTop:'1px solid #fca5a5',color:'var(--red)',fontWeight:600,fontSize:13}}>
+                ⚠ Difference of {fmtC(dif)} — check entries
+              </div>
+            );})()}
+          </div>
+        </div>
+      )}
+
+      {/* ── P & L ── */}
+      {activeTab==='pl'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div style={{fontSize:13.5,fontWeight:600}}>Profit & Loss Statement</div>
+            <Print title="Profit and Loss"/>
+          </div>
+          <div className="card" style={{padding:0,overflow:'hidden'}}>
+            <div style={{padding:'10px 18px',background:'var(--acc)',color:'#fff',fontWeight:600,fontSize:13,display:'flex',justifyContent:'space-between'}}>
+              <span>Income Statement (P&L)</span>
+              <span style={{fontSize:11,opacity:.8}}>Current Period</span>
+            </div>
+            <div style={{padding:'18px 22px'}}>
+              {/* Revenue section */}
+              <div style={{marginBottom:18}}>
+                <div style={{fontWeight:700,fontSize:13,color:CAT_COLOR.revenue,marginBottom:8,display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{width:3,height:16,background:CAT_COLOR.revenue,borderRadius:2}}/>REVENUE
+                </div>
+                {Object.values(ledger).filter(a=>a.category==='revenue').map(a=>(
+                  <div key={a.account} style={{display:'flex',justifyContent:'space-between',padding:'5px 12px',fontSize:13}}>
+                    <span style={{color:'var(--txt2)'}}>{a.account}</span>
+                    <span style={{fontWeight:500}}>{fmtC(a.balance)}</span>
+                  </div>
+                ))}
+                <div style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'var(--green-l)',borderRadius:7,marginTop:6,fontWeight:700}}>
+                  <span style={{color:'var(--green)'}}>Total Revenue</span>
+                  <span style={{color:'var(--green)'}}>{fmtC(revenue)}</span>
+                </div>
+              </div>
+              {/* Expense section */}
+              <div style={{marginBottom:18}}>
+                <div style={{fontWeight:700,fontSize:13,color:CAT_COLOR.expense,marginBottom:8,display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{width:3,height:16,background:CAT_COLOR.expense,borderRadius:2}}/>EXPENSES
+                </div>
+                {Object.values(ledger).filter(a=>a.category==='expense').map(a=>(
+                  <div key={a.account} style={{display:'flex',justifyContent:'space-between',padding:'5px 12px',fontSize:13}}>
+                    <span style={{color:'var(--txt2)'}}>{a.account}</span>
+                    <span style={{fontWeight:500,color:'var(--red)'}}>({fmtC(a.balance)})</span>
+                  </div>
+                ))}
+                <div style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'var(--red-l)',borderRadius:7,marginTop:6,fontWeight:700}}>
+                  <span style={{color:'var(--red)'}}>Total Expenses</span>
+                  <span style={{color:'var(--red)'}}>({fmtC(expTotal)})</span>
+                </div>
+              </div>
+              {/* Net income */}
+              <div style={{borderTop:'2px solid var(--brd)',paddingTop:14}}>
+                <div style={{display:'flex',justifyContent:'space-between',padding:'12px 16px',background:netIncome>=0?'var(--green-l)':'var(--red-l)',borderRadius:9,border:`1px solid ${netIncome>=0?'#86efac':'#fca5a5'}`}}>
+                  <span style={{fontWeight:800,fontSize:15,color:netIncome>=0?'var(--green)':'var(--red)'}}>Net Income</span>
+                  <span style={{fontWeight:800,fontSize:15,color:netIncome>=0?'var(--green)':'var(--red)'}}>{fmtC(netIncome)}</span>
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between',marginTop:8,fontSize:12.5,color:'var(--txt3)',padding:'0 4px'}}>
+                  <span>Profit margin</span>
+                  <span style={{fontWeight:600}}>{revenue>0?((netIncome/revenue)*100).toFixed(1):'0'}%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── CASH FLOW ── */}
+      {activeTab==='cashflow'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div style={{fontSize:13.5,fontWeight:600}}>Cash Flow Statement</div>
+            <Print title="Cash Flow"/>
+          </div>
+          <div className="card" style={{padding:0,overflow:'hidden'}}>
+            <div style={{padding:'10px 18px',background:'var(--acc)',color:'#fff',fontWeight:600,fontSize:13,display:'flex',justifyContent:'space-between'}}>
+              <span>Statement of Cash Flows</span>
+              <span style={{fontSize:11,opacity:.8}}>Direct Method</span>
+            </div>
+            <div style={{padding:'20px 24px'}}>
+              {/* Operating Activities */}
+              <div style={{marginBottom:20}}>
+                <div style={{fontWeight:700,fontSize:13,color:'#1e40af',marginBottom:10,display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{width:3,height:16,background:'#1e40af',borderRadius:2}}/>OPERATING ACTIVITIES
+                </div>
+                {[
+                  {label:'Cash received from clients (paid invoices)', amount: invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0), positive:true},
+                  {label:'Cash paid for expenses (receipted)', amount: expenses.filter(e=>e.receipt).reduce((a,e)=>a+e.amount,0), positive:false},
+                  {label:'Tax collected (payable)', amount: invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.taxTotal,0), positive:false},
+                ].map(({label,amount,positive})=>(
+                  <div key={label} style={{display:'flex',justifyContent:'space-between',padding:'6px 12px',fontSize:13,borderBottom:'1px solid var(--brd)'}}>
+                    <span style={{color:'var(--txt2)'}}>{label}</span>
+                    <span style={{fontWeight:500,color:positive?'var(--green)':'var(--red)'}}>{positive?'':'-'}{fmtC(amount)}</span>
+                  </div>
+                ))}
+                {(()=>{
+                  const opCF = invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0)
+                    - expenses.filter(e=>e.receipt).reduce((a,e)=>a+e.amount,0)
+                    - invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.taxTotal,0);
+                  return(
+                    <div style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:opCF>=0?'var(--acc-l)':'var(--red-l)',borderRadius:7,marginTop:8,fontWeight:700}}>
+                      <span style={{color:opCF>=0?'var(--acc)':'var(--red)'}}>Net Cash from Operations</span>
+                      <span style={{color:opCF>=0?'var(--acc)':'var(--red)'}}>{fmtC(opCF)}</span>
+                    </div>
+                  );
+                })()}
+              </div>
+              {/* Investing */}
+              <div style={{marginBottom:20}}>
+                <div style={{fontWeight:700,fontSize:13,color:'#5b21b6',marginBottom:10,display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{width:3,height:16,background:'#5b21b6',borderRadius:2}}/>INVESTING ACTIVITIES
+                </div>
+                <div style={{padding:'10px 12px',color:'var(--txt3)',fontSize:13,fontStyle:'italic'}}>No investing activities recorded in this period.</div>
+                <div style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'var(--surface2)',borderRadius:7,marginTop:4,fontWeight:700,fontSize:13}}>
+                  <span>Net Cash from Investing</span><span>{fmtC(0)}</span>
+                </div>
+              </div>
+              {/* Financing */}
+              <div style={{marginBottom:20}}>
+                <div style={{fontWeight:700,fontSize:13,color:'#0891b2',marginBottom:10,display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{width:3,height:16,background:'#0891b2',borderRadius:2}}/>FINANCING ACTIVITIES
+                </div>
+                <div style={{padding:'10px 12px',color:'var(--txt3)',fontSize:13,fontStyle:'italic'}}>No financing activities recorded in this period.</div>
+                <div style={{display:'flex',justifyContent:'space-between',padding:'8px 12px',background:'var(--surface2)',borderRadius:7,marginTop:4,fontWeight:700,fontSize:13}}>
+                  <span>Net Cash from Financing</span><span>{fmtC(0)}</span>
+                </div>
+              </div>
+              {/* Net change */}
+              {(()=>{
+                const netCash = invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0)
+                  - expenses.filter(e=>e.receipt).reduce((a,e)=>a+e.amount,0)
+                  - invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.taxTotal,0);
+                return(
+                  <div style={{borderTop:'2px solid var(--brd)',paddingTop:14}}>
+                    <div style={{display:'flex',justifyContent:'space-between',padding:'5px 4px',fontSize:13,color:'var(--txt2)'}}><span>Opening Cash Balance</span><span>{fmtC(0)}</span></div>
+                    <div style={{display:'flex',justifyContent:'space-between',padding:'5px 4px',fontSize:13,color:'var(--txt2)'}}><span>Net Increase / (Decrease) in Cash</span><span style={{color:netCash>=0?'var(--green)':'var(--red)'}}>{fmtC(netCash)}</span></div>
+                    <div style={{display:'flex',justifyContent:'space-between',padding:'12px 16px',background:netCash>=0?'var(--acc-l)':'var(--red-l)',borderRadius:9,border:`1px solid ${netCash>=0?'var(--acc-m)':'#fca5a5'}`,marginTop:8}}>
+                      <span style={{fontWeight:800,fontSize:15,color:netCash>=0?'var(--acc)':'var(--red)'}}>Closing Cash Balance</span>
+                      <span style={{fontWeight:800,fontSize:15,color:netCash>=0?'var(--acc)':'var(--red)'}}>{fmtC(netCash)}</span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+          {/* Monthly cash chart */}
+          <div className="card" style={{marginTop:14}}>
+            <div style={{fontWeight:600,fontSize:13.5,marginBottom:14}}>Monthly cash inflow vs outflow</div>
+            {(()=>{
+              const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+              const inflow=Array(12).fill(0);
+              const outflow=Array(12).fill(0);
+              invoices.filter(i=>i.status==='paid').forEach(i=>{const m=new Date(i.date).getMonth();inflow[m]+=i.total;});
+              expenses.forEach(e=>{const m=new Date(e.date).getMonth();outflow[m]+=e.amount;});
+              const maxVal=Math.max(...inflow,...outflow,1);
+              return(
+                <div style={{display:'flex',gap:6,alignItems:'flex-end',height:120}}>
+                  {months.map((m,i)=>(
+                    <div key={m} style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',gap:2}}>
+                      <div style={{display:'flex',gap:1,alignItems:'flex-end',height:90}}>
+                        <div style={{width:8,background:'var(--green)',borderRadius:'3px 3px 0 0',height:`${(inflow[i]/maxVal)*90}px`,transition:'height .3s'}} title={`Inflow: ${fmtC(inflow[i])}`}/>
+                        <div style={{width:8,background:'var(--red)',borderRadius:'3px 3px 0 0',height:`${(outflow[i]/maxVal)*90}px`,transition:'height .3s'}} title={`Outflow: ${fmtC(outflow[i])}`}/>
+                      </div>
+                      <div style={{fontSize:9.5,color:'var(--txt3)'}}>{m}</div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+            <div style={{display:'flex',gap:16,marginTop:8,fontSize:12}}>
+              <span style={{display:'flex',alignItems:'center',gap:5}}><div style={{width:10,height:10,background:'var(--green)',borderRadius:2}}/> Cash Inflow</span>
+              <span style={{display:'flex',alignItems:'center',gap:5}}><div style={{width:10,height:10,background:'var(--red)',borderRadius:2}}/> Cash Outflow</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── BALANCE SHEET ── */}
+      {activeTab==='balance'&&(
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:14}}>
+            <div style={{fontSize:13.5,fontWeight:600}}>Balance Sheet</div>
+            <Print title="Balance Sheet"/>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+            {/* ASSETS */}
+            <div className="card" style={{padding:0,overflow:'hidden'}}>
+              <div style={{padding:'10px 18px',background:CAT_COLOR.asset,color:'#fff',fontWeight:700,fontSize:13}}>ASSETS</div>
+              <div style={{padding:'16px 18px'}}>
+                <div style={{fontWeight:600,fontSize:12,color:'var(--txt3)',marginBottom:8,textTransform:'uppercase',letterSpacing:.4}}>Current Assets</div>
+                {[
+                  {label:'Cash & Bank',amount:cash,desc:'From paid invoices minus receipted expenses'},
+                  {label:'Accounts Receivable',amount:ar,desc:'Pending & overdue invoices'},
+                ].map(({label,amount,desc})=>(
+                  <div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',padding:'7px 0',borderBottom:'1px solid var(--brd)'}}>
+                    <div><div style={{fontWeight:500,fontSize:13}}>{label}</div><div style={{fontSize:11,color:'var(--txt3)'}}>{desc}</div></div>
+                    <span style={{fontWeight:600,fontSize:13,color:'#1e40af',minWidth:80,textAlign:'right'}}>{fmtC(amount)}</span>
+                  </div>
+                ))}
+                <div style={{display:'flex',justifyContent:'space-between',padding:'10px 0 4px',fontWeight:700,fontSize:13.5,borderTop:'2px solid var(--brd)',marginTop:4}}>
+                  <span>Total Assets</span><span style={{color:'#1e40af'}}>{fmtC(totalAssets)}</span>
+                </div>
+              </div>
+            </div>
+            {/* LIABILITIES + EQUITY */}
+            <div className="card" style={{padding:0,overflow:'hidden'}}>
+              <div style={{padding:'10px 18px',background:CAT_COLOR.liability,color:'#fff',fontWeight:700,fontSize:13}}>LIABILITIES & EQUITY</div>
+              <div style={{padding:'16px 18px'}}>
+                <div style={{fontWeight:600,fontSize:12,color:'var(--txt3)',marginBottom:8,textTransform:'uppercase',letterSpacing:.4}}>Current Liabilities</div>
+                {[
+                  {label:'Tax Payable',amount:taxPayable,desc:'Sales tax collected, not yet remitted'},
+                  {label:'Accounts Payable',amount:ap,desc:'Expenses incurred, not yet paid'},
+                ].map(({label,amount,desc})=>(
+                  <div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',padding:'7px 0',borderBottom:'1px solid var(--brd)'}}>
+                    <div><div style={{fontWeight:500,fontSize:13}}>{label}</div><div style={{fontSize:11,color:'var(--txt3)'}}>{desc}</div></div>
+                    <span style={{fontWeight:600,fontSize:13,color:'var(--red)',minWidth:80,textAlign:'right'}}>{fmtC(amount)}</span>
+                  </div>
+                ))}
+                <div style={{display:'flex',justifyContent:'space-between',padding:'7px 0',fontWeight:600,borderTop:'2px solid var(--brd)',marginTop:4,fontSize:13}}>
+                  <span>Total Liabilities</span><span style={{color:'var(--red)'}}>{fmtC(totalLiab)}</span>
+                </div>
+                <div style={{fontWeight:600,fontSize:12,color:'var(--txt3)',margin:'14px 0 8px',textTransform:'uppercase',letterSpacing:.4}}>Equity</div>
+                {[
+                  {label:"Owner's Equity / Retained Earnings",amount:equity,desc:'Total assets minus total liabilities'},
+                ].map(({label,amount,desc})=>(
+                  <div key={label} style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',padding:'7px 0',borderBottom:'1px solid var(--brd)'}}>
+                    <div><div style={{fontWeight:500,fontSize:13}}>{label}</div><div style={{fontSize:11,color:'var(--txt3)'}}>{desc}</div></div>
+                    <span style={{fontWeight:600,fontSize:13,color:'var(--purple)',minWidth:80,textAlign:'right'}}>{fmtC(equity)}</span>
+                  </div>
+                ))}
+                <div style={{display:'flex',justifyContent:'space-between',padding:'10px 0 4px',fontWeight:700,fontSize:13.5,borderTop:'2px solid var(--brd)',marginTop:4}}>
+                  <span>Total Liabilities + Equity</span><span style={{color:'#1e40af'}}>{fmtC(totalLiab+equity)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Balance check */}
+          <div style={{marginTop:12}}>
+            {Math.abs(totalAssets-(totalLiab+equity))<0.01?(
+              <div style={{padding:'10px 16px',background:'var(--green-l)',borderRadius:9,border:'1px solid #86efac',color:'var(--green)',fontWeight:600,fontSize:13,display:'flex',alignItems:'center',gap:8}}>
+                <Ic i={I.check} s={15}/>Balance Sheet is balanced — Assets = Liabilities + Equity ({fmtC(totalAssets)})
+              </div>
+            ):(
+              <div style={{padding:'10px 16px',background:'var(--red-l)',borderRadius:9,border:'1px solid #fca5a5',color:'var(--red)',fontWeight:600,fontSize:13}}>
+                ⚠ Balance Sheet difference: {fmtC(Math.abs(totalAssets-(totalLiab+equity)))} — check entries
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* old Reports kept as summary only — replaced by AccountingReports */
+function Reports({invoices,expenses}){
+  return <AccountingReports invoices={invoices} expenses={expenses}/>;
+}
+
+/* ══════════════════════════ APP ROOT ══════════════════════════ */
+/* ─── BRANCH MANAGER PAGE ─── */
+function BranchManager({branches,setBranches,branchData,activeBranchId,setActiveBranchId,toast}){
+  const [modal,setModal]=useState(null);
+  const blank={id:'',name:'',short:'',color:'#2563EB',currency:'USD',timezone:'America/New_York',manager:'',email:'',active:true};
+  const save=b=>{
+    const isNew=!branches.find(x=>x.id===b.id);
+    setBranches(p=>isNew?[...p,b]:p.map(x=>x.id===b.id?b:x));
+    setModal(null);
+    toast(isNew?`Branch ${b.short} created`:`Branch ${b.short} updated`);
+  };
+  const del=id=>{if(id===activeBranchId){toast('Cannot delete active branch');return;}if(confirm('Delete branch and all its data?')){setBranches(p=>p.filter(b=>b.id!==id));toast('Branch deleted')}};
+  const toggle=id=>setBranches(p=>p.map(b=>b.id===id?{...b,active:!b.active}:b));
+  return(
+    <div>
+      <div className="topbar">
+        <div><div className="page-title">Branch Management</div><div className="page-sub">{branches.length} branches · {branches.filter(b=>b.active).length} active</div></div>
+        <button className="btn btn-primary btn-sm" onClick={()=>setModal({...blank,id:''})}>
+          <Ic i={I.plus}/>Add branch
+        </button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:14,marginBottom:20}}>
+        {branches.map(b=>{
+          const bd=branchData[b.id];
+          const rev=bd?bd.invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0):0;
+          const exp=bd?bd.expenses.reduce((a,e)=>a+e.amount,0):0;
+          const overdue=bd?bd.invoices.filter(i=>i.status==='overdue').length:0;
+          const isActive=b.id===activeBranchId;
+          return(
+            <div key={b.id} className="card" style={{borderLeft:`4px solid ${b.color}`,paddingLeft:14,position:'relative'}}>
+              {isActive&&<div style={{position:'absolute',top:10,right:10,fontSize:10,background:b.color,color:'#fff',padding:'2px 8px',borderRadius:10,fontWeight:600}}>ACTIVE</div>}
+              <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+                <div style={{width:36,height:36,borderRadius:9,background:b.color,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:13,flexShrink:0}}>{b.short.slice(0,3)}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontWeight:600,fontSize:13.5,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{b.name}</div>
+                  <div style={{fontSize:11.5,color:'var(--txt3)'}}>{b.manager} · {b.currency}</div>
+                </div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:6,marginBottom:10}}>
+                <div style={{background:'var(--green-l)',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:9.5,color:'var(--green)',fontWeight:600}}>REVENUE</div>
+                  <div style={{fontSize:13,fontWeight:700,color:'var(--green)'}}>{fmtC(rev,b.currency)}</div>
+                </div>
+                <div style={{background:'var(--red-l)',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:9.5,color:'var(--red)',fontWeight:600}}>EXPENSES</div>
+                  <div style={{fontSize:13,fontWeight:700,color:'var(--red)'}}>{fmtC(exp,b.currency)}</div>
+                </div>
+                <div style={{background:overdue>0?'var(--yellow-l)':'var(--surface2)',borderRadius:7,padding:'6px 8px'}}>
+                  <div style={{fontSize:9.5,color:overdue>0?'var(--yellow)':'var(--txt3)',fontWeight:600}}>OVERDUE</div>
+                  <div style={{fontSize:13,fontWeight:700,color:overdue>0?'var(--yellow)':'var(--txt3)'}}>{overdue}</div>
+                </div>
+              </div>
+              <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+                {!isActive&&<button className="btn btn-primary btn-xs" onClick={()=>{setActiveBranchId(b.id);toast(`Switched to ${b.name}`)}} style={{background:b.color}}>Switch</button>}
+                <button className="btn btn-outline btn-xs" onClick={()=>setModal(b)}><Ic i={I.edit} s={11}/>Edit</button>
+                <button className={`btn btn-xs ${b.active?'btn-warn':'btn-success'}`} onClick={()=>toggle(b.id)}>{b.active?'Deactivate':'Activate'}</button>
+                {!isActive&&<button className="btn btn-danger btn-xs" onClick={()=>del(b.id)}><Ic i={I.trash} s={11}/></button>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="card">
+        <div style={{fontWeight:600,fontSize:13.5,marginBottom:10}}>Branch ID reference</div>
+        <table>
+          <thead><tr><th>Branch ID</th><th>Name</th><th>Invoice prefix</th><th>Currency</th><th>Manager</th><th>Status</th></tr></thead>
+          <tbody>{branches.map(b=>(
+            <tr key={b.id}>
+              <td><span style={{background:b.color,color:'#fff',padding:'2px 10px',borderRadius:6,fontSize:12,fontWeight:700,fontFamily:'var(--mono)'}}>{b.id}</span></td>
+              <td style={{fontWeight:500}}>{b.name}</td>
+              <td><span className="mono" style={{fontSize:12,color:'var(--txt2)'}}>{b.id}-INV-XXXX</span></td>
+              <td>{b.currency}</td>
+              <td style={{color:'var(--txt2)'}}>{b.manager}</td>
+              <td><SB s={b.active?'active':'inactive'}/></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {modal!==null&&(
+        <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setModal(null)}>
+          <div className="modal" style={{width:480}}>
+            <div className="modal-hd">
+              <div style={{fontWeight:600,fontSize:14}}>{modal.id&&branches.find(b=>b.id===modal.id)?'Edit branch':'New branch'}</div>
+              <div style={{display:'flex',gap:6}}>
+                <button className="btn btn-primary btn-sm" onClick={()=>save(modal)}><Ic i={I.check}/>Save</button>
+                <button className="btn btn-outline btn-sm" style={{padding:'4px 8px'}} onClick={()=>setModal(null)}><Ic i={I.close}/></button>
+              </div>
+            </div>
+            <div className="modal-bd">
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Branch ID <span style={{color:'var(--txt3)',fontSize:10}}>(short, no spaces)</span></div>
+                  <input value={modal.id} onChange={e=>setModal(m=>({...m,id:e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)}))} placeholder="e.g. NYC" style={{fontFamily:'var(--mono)',fontWeight:600}} disabled={!!branches.find(b=>b.id===modal.id&&modal.id!==''&&modal.id===b.id&&modal===b)}/>
+                </div>
+                <div><div className="field-lbl">Short display name</div><input value={modal.short} onChange={e=>setModal(m=>({...m,short:e.target.value.slice(0,8)}))} placeholder="NYC"/></div>
+              </div>
+              <div className="field-row"><div><div className="field-lbl">Full branch name</div><input value={modal.name} onChange={e=>setModal(m=>({...m,name:e.target.value}))} placeholder="New York Branch"/></div></div>
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Manager</div><input value={modal.manager} onChange={e=>setModal(m=>({...m,manager:e.target.value}))}/></div>
+                <div><div className="field-lbl">Branch email</div><input value={modal.email} onChange={e=>setModal(m=>({...m,email:e.target.value}))}/></div>
+              </div>
+              <div className="field-row fr2">
+                <div><div className="field-lbl">Default currency</div>
+                  <select value={modal.currency} onChange={e=>setModal(m=>({...m,currency:e.target.value}))}><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option><option>JPY</option></select>
+                </div>
+                <div><div className="field-lbl">Timezone</div>
+                  <select value={modal.timezone} onChange={e=>setModal(m=>({...m,timezone:e.target.value}))}>
+                    <option>America/New_York</option><option>America/Los_Angeles</option><option>America/Chicago</option><option>Europe/London</option><option>Europe/Berlin</option><option>Asia/Dubai</option><option>Asia/Tokyo</option><option>Asia/Singapore</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{marginBottom:12}}>
+                <div className="field-lbl" style={{marginBottom:8}}>Branch accent color</div>
+                <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                  {BRANCH_COLORS.map(c=>(
+                    <div key={c} className={`color-swatch${modal.color===c?' sel':''}`} style={{background:c}} onClick={()=>setModal(m=>({...m,color:c}))}>
+                      {modal.color===c&&<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div style={{display:'flex',alignItems:'center',gap:10}}><Toggle on={modal.active} onChange={v=>setModal(m=>({...m,active:v}))}/><span style={{fontSize:13}}>Branch is active</span></div>
+              <div style={{marginTop:14,padding:'10px 14px',background:'var(--acc-l)',borderRadius:8,fontSize:12.5,color:'var(--blue-d)'}}>
+                Invoice IDs for this branch will use the prefix: <strong className="mono">{modal.id||'???'}-INV-XXXX</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── HQ CONSOLIDATED VIEW ─── */
+function Consolidated({branches,branchData}){
+  const activeBranches=branches.filter(b=>b.active);
+  const allInvoices=activeBranches.flatMap(b=>(branchData[b.id]?.invoices||[]).map(i=>({...i,_branch:b})));
+  const allExpenses=activeBranches.flatMap(b=>(branchData[b.id]?.expenses||[]).map(e=>({...e,_branch:b})));
+  const bStats=activeBranches.map(b=>{
+    const inv=branchData[b.id]?.invoices||[];
+    const exp=branchData[b.id]?.expenses||[];
+    const rev=inv.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0);
+    const expTot=exp.reduce((a,e)=>a+e.amount,0);
+    const out=inv.filter(i=>['pending','overdue'].includes(i.status)).reduce((a,i)=>a+i.total,0);
+    const overdue=inv.filter(i=>i.status==='overdue').length;
+    return{...b,rev,expTot,profit:rev-expTot,out,overdue,invCount:inv.length,clientCount:branchData[b.id]?.clients?.length||0};
+  });
+  const totalRev=bStats.reduce((a,b)=>a+b.rev,0);
+  const totalExp=bStats.reduce((a,b)=>a+b.expTot,0);
+  const totalOut=bStats.reduce((a,b)=>a+b.out,0);
+  const totalOverdue=bStats.reduce((a,b)=>a+b.overdue,0);
+  return(
+    <div>
+      <div className="topbar"><div><div className="page-title">HQ Consolidated View</div><div className="page-sub">All branches · Combined accounting</div></div></div>
+      <div className="stat-grid sg4">
+        <div className="stat-card"><div className="stat-lbl">Total revenue</div><div className="stat-val" style={{color:'var(--green)'}}>{fmtC(totalRev)}</div><div className="stat-sub">{activeBranches.length} branches</div></div>
+        <div className="stat-card"><div className="stat-lbl">Total expenses</div><div className="stat-val" style={{color:'var(--red)'}}>{fmtC(totalExp)}</div></div>
+        <div className="stat-card"><div className="stat-lbl">Net profit (all)</div><div className="stat-val" style={{color:totalRev-totalExp>=0?'var(--green)':'var(--red)'}}>{fmtC(totalRev-totalExp)}</div></div>
+        <div className="stat-card"><div className="stat-lbl">Outstanding</div><div className="stat-val" style={{color:'var(--yellow)'}}>{fmtC(totalOut)}</div><div className="stat-sub">{totalOverdue} overdue</div></div>
+      </div>
+      <div style={{marginBottom:16}}>
+        <div style={{fontWeight:600,fontSize:14,marginBottom:12}}>Branch performance comparison</div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat('+Math.min(activeBranches.length,3)+',1fr)',gap:12}}>
+          {bStats.map(b=>(
+            <div key={b.id} className="card" style={{borderTop:`3px solid ${b.color}`}}>
+              <div style={{display:'flex',alignItems:'center',gap:9,marginBottom:12}}>
+                <div style={{width:30,height:30,borderRadius:7,background:b.color,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:11}}>{b.short.slice(0,3)}</div>
+                <div><div style={{fontWeight:600,fontSize:13}}>{b.name}</div><div style={{fontSize:11,color:'var(--txt3)'}}>{b.currency} · {b.clientCount} clients</div></div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,fontSize:12}}>
+                <div style={{background:'var(--green-l)',borderRadius:6,padding:'7px 9px'}}>
+                  <div style={{fontSize:10,color:'var(--green)',fontWeight:600,marginBottom:2}}>REVENUE</div>
+                  <div style={{fontWeight:700,color:'var(--green)',fontSize:14}}>{fmtC(b.rev,b.currency)}</div>
+                </div>
+                <div style={{background:'var(--red-l)',borderRadius:6,padding:'7px 9px'}}>
+                  <div style={{fontSize:10,color:'var(--red)',fontWeight:600,marginBottom:2}}>EXPENSES</div>
+                  <div style={{fontWeight:700,color:'var(--red)',fontSize:14}}>{fmtC(b.expTot,b.currency)}</div>
+                </div>
+                <div style={{background:b.profit>=0?'var(--green-l)':'var(--red-l)',borderRadius:6,padding:'7px 9px'}}>
+                  <div style={{fontSize:10,color:b.profit>=0?'var(--green)':'var(--red)',fontWeight:600,marginBottom:2}}>NET PROFIT</div>
+                  <div style={{fontWeight:700,color:b.profit>=0?'var(--green)':'var(--red)',fontSize:14}}>{fmtC(b.profit,b.currency)}</div>
+                </div>
+                <div style={{background:b.overdue>0?'var(--yellow-l)':'var(--surface2)',borderRadius:6,padding:'7px 9px'}}>
+                  <div style={{fontSize:10,color:b.overdue>0?'var(--yellow)':'var(--txt3)',fontWeight:600,marginBottom:2}}>OVERDUE</div>
+                  <div style={{fontWeight:700,color:b.overdue>0?'var(--yellow)':'var(--txt3)',fontSize:14}}>{b.overdue} inv</div>
+                </div>
+              </div>
+              <div style={{marginTop:10}}>
+                <div style={{display:'flex',justifyContent:'space-between',fontSize:11.5,marginBottom:4,color:'var(--txt3)'}}><span>Revenue share</span><span style={{fontWeight:600,color:'var(--txt)'}}>{totalRev?Math.round(b.rev/totalRev*100):0}%</span></div>
+                <div style={{height:5,background:'var(--surface2)',borderRadius:3,overflow:'hidden'}}>
+                  <div style={{height:'100%',borderRadius:3,width:`${totalRev?b.rev/totalRev*100:0}%`,background:b.color}}/>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="card" style={{marginBottom:14,padding:0,overflow:'hidden'}}>
+        <div style={{padding:'13px 18px',fontWeight:600,fontSize:13.5,borderBottom:'1px solid var(--brd)',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <span>All invoices across branches</span>
+          <span style={{fontSize:12,color:'var(--txt3)'}}>{allInvoices.length} total</span>
+        </div>
+        <table>
+          <thead><tr><th>Branch</th><th>Invoice #</th><th>Client</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>{allInvoices.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).map(inv=>(
+            <tr key={inv.id}>
+              <td><span style={{background:inv._branch.color,color:'#fff',padding:'2px 8px',borderRadius:6,fontSize:11,fontWeight:700}}>{inv._branch.short}</span></td>
+              <td className="mono" style={{fontSize:11.5}}>{inv.id}</td>
+              <td style={{fontWeight:500}}>{inv.clientName}</td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(inv.date)}</td>
+              <td style={{fontWeight:700}}>{fmtC(inv.total,inv.currency)}</td>
+              <td><SB s={inv.status}/></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="card" style={{padding:0,overflow:'hidden'}}>
+        <div style={{padding:'13px 18px',fontWeight:600,fontSize:13.5,borderBottom:'1px solid var(--brd)'}}>All expenses across branches</div>
+        <table>
+          <thead><tr><th>Branch</th><th>Description</th><th>Category</th><th>Date</th><th>Amount</th><th>Billable</th></tr></thead>
+          <tbody>{allExpenses.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).map(exp=>(
+            <tr key={exp.id}>
+              <td><span style={{background:exp._branch.color,color:'#fff',padding:'2px 8px',borderRadius:6,fontSize:11,fontWeight:700}}>{exp._branch.short}</span></td>
+              <td style={{fontWeight:500}}>{exp.desc}</td>
+              <td><span className="badge bdg-draft">{exp.category}</span></td>
+              <td style={{color:'var(--txt3)',fontSize:12.5}}>{fmtD(exp.date)}</td>
+              <td style={{fontWeight:700,color:'var(--red)'}}>{fmtC(exp.amount,exp.currency)}</td>
+              <td>{exp.billable?<span className="badge bdg-paid">{exp.clientName}</span>:<span style={{color:'var(--txt3)',fontSize:12}}>No</span>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ─── BRANCH SWITCHER BAR (top of sidebar) ─── */
+function BranchSwitcher({branches,activeBranchId,setActiveBranchId,setPage}){
+  const [open,setOpen]=useState(false);
+  const active=branches.find(b=>b.id===activeBranchId)||branches[0];
+  return(
+    <div style={{position:'relative'}}>
+      <div onClick={()=>setOpen(o=>!o)} style={{padding:'10px 14px',borderBottom:'1px solid var(--brd)',cursor:'pointer',display:'flex',alignItems:'center',gap:9,background:open?'var(--surface2)':'transparent',transition:'background .12s',userSelect:'none'}}>
+        <div style={{width:26,height:26,borderRadius:6,background:active?active.color:'var(--acc)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:10,flexShrink:0}}>{active?active.short.slice(0,3):'?'}</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{active?active.name:'Select branch'}</div>
+          <div style={{fontSize:10,color:'var(--txt3)'}}>{active?active.currency+' · '+active.timezone.split('/')[1]:'—'}</div>
+        </div>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--txt3)" strokeWidth="2.5" style={{transform:open?'rotate(180deg)':'none',transition:'transform .15s',flexShrink:0}}><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      {open&&(
+        <div style={{position:'absolute',top:'100%',left:0,right:0,background:'var(--surface)',borderBottom:'1px solid var(--brd)',zIndex:30,boxShadow:'0 4px 12px rgba(0,0,0,.1)'}}>
+          {branches.filter(b=>b.active).map(b=>(
+            <div key={b.id} onClick={()=>{setActiveBranchId(b.id);setOpen(false);setPage('dashboard');}} style={{padding:'8px 14px',cursor:'pointer',display:'flex',alignItems:'center',gap:9,background:b.id===activeBranchId?'var(--acc-l)':'transparent',transition:'background .1s'}}>
+              <div style={{width:22,height:22,borderRadius:5,background:b.color,display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:9,flexShrink:0}}>{b.short.slice(0,3)}</div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:12.5,fontWeight:b.id===activeBranchId?600:400,color:b.id===activeBranchId?'var(--acc)':'var(--txt)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{b.name}</div>
+                <div style={{fontSize:10,color:'var(--txt3)'}}>{b.currency}</div>
+              </div>
+              {b.id===activeBranchId&&<Ic i={I.check} s={12}/>}
+            </div>
+          ))}
+          <div onClick={()=>{setActiveBranchId('__hq');setOpen(false);setPage('consolidated');}} style={{padding:'8px 14px',cursor:'pointer',display:'flex',alignItems:'center',gap:9,background:'__hq'===activeBranchId?'var(--acc-l)':'var(--surface2)',borderTop:'1px solid var(--brd)'}}>
+            <div style={{width:22,height:22,borderRadius:5,background:'#1E293B',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:700,fontSize:9,flexShrink:0}}>HQ</div>
+            <div style={{fontSize:12.5,fontWeight:500,color:'var(--txt)'}}>HQ Consolidated</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ══════════════════════════ APP ROOT ══════════════════════════ */
+function App(){
+  /* ── Language ── */
+  const [lang,setLang]=useState('en');
+  const isAr=lang==='ar';
+  const t=k=>TR[lang][k]||TR['en'][k]||k;
+
+  useEffect(()=>{
+    document.documentElement.setAttribute('data-lang',lang);
+    document.documentElement.setAttribute('dir',isAr?'rtl':'ltr');
+    document.title=isAr?'InvoiceOS — نظام الفواتير':'InvoiceOS — Complete';
+  },[lang]);
+  /* ── Branch state ── */
+  const [branches,setBranches]=useState(BRANCHES_SEED);
+  const [activeBranchId,setActiveBranchId]=useState('HQ');
+  /* ── Per-branch data map ── */
+  const [branchDataMap,setBranchDataMap]=useState(()=>{
+    const map={};
+    BRANCHES_SEED.forEach(b=>{
+      map[b.id]=mkBranchData(b.id,b.color,b.currency);
+    });
+    return map;
+  });
+
+  /* ── Active branch helpers ── */
+  const activeBranch=branches.find(b=>b.id===activeBranchId)||branches[0];
+  const bd=branchDataMap[activeBranchId]||{};
+  const setBD=(key,val)=>setBranchDataMap(prev=>({...prev,[activeBranchId]:{...prev[activeBranchId],[key]:typeof val==='function'?val(prev[activeBranchId][key]):val}}));
+  const invoices=bd.invoices||[];
+  const clients=bd.clients||[];
+  const estimates=bd.estimates||[];
+  const expenses=bd.expenses||[];
+  const recurring=bd.recurring||[];
+  const taxes=bd.taxes||DEF_TAXES;
+  const co=bd.co||DEF_CO;
+  const setInvoices=v=>setBD('invoices',v);
+  const setClients=v=>setBD('clients',v);
+  const setEstimates=v=>setBD('estimates',v);
+  const setExpenses=v=>setBD('expenses',v);
+  const setRecurring=v=>setBD('recurring',v);
+  const setTaxes=v=>setBD('taxes',v);
+  const setCo=v=>setBD('co',v);
+
+  /* ── When a new branch is created, seed its data ── */
+  const handleSetBranches=newBranches=>{
+    setBranches(newBranches);
+    newBranches.forEach(b=>{
+      if(!branchDataMap[b.id]){
+        setBranchDataMap(prev=>({...prev,[b.id]:mkBranchData(b.id,b.color,b.currency)}));
+      }
+    });
+  };
+
+  const [page,setPage]=useState('dashboard');
+  const [dark,setDark]=useState(false);
+  const [toastMsg,setToastMsg]=useState(null);
+  const toast=msg=>setToastMsg(msg);
+
+  const overdue=invoices.filter(i=>i.status==='overdue').length;
+  const netProfit=invoices.filter(i=>i.status==='paid').reduce((a,i)=>a+i.total,0)-expenses.reduce((a,e)=>a+e.amount,0);
+  const isHQ=activeBranchId==='__hq';
+
+  useEffect(()=>{document.documentElement.setAttribute('data-dark',dark)},[dark]);
+  useEffect(()=>{if(isHQ)setPage('consolidated')},[isHQ]);
+
+  const NAV=[
+    {sec:isAr?'الرئيسية':'Main'},
+    {id:'dashboard',label:t('dashboard'),icon:I.dash},
+    {id:'invoices',label:t('invoices'),icon:I.inv,badge:overdue||null,bc:'nb-red'},
+    {id:'estimates',label:t('estimates'),icon:I.est,badge:estimates.filter(e=>e.status==='sent').length||null,bc:'nb-blue'},
+    {id:'payments',label:t('payments'),icon:I.pay},
+    {id:'expenses',label:t('expenses'),icon:I.exp},
+    {id:'recurring',label:t('recurring'),icon:I.recur},
+    {sec:isAr?'العملاء والفريق':'Clients & Team'},
+    {id:'clients',label:t('clients'),icon:I.client},
+    {id:'portal',label:t('portal'),icon:I.portal},
+    {id:'team',label:t('team'),icon:I.team},
+    {sec:isAr?'الإعدادات':'Settings'},
+    {id:'taxes',label:t('taxSettings'),icon:I.tax},
+    {id:'company',label:t('companyProfile'),icon:I.settings},
+    {id:'reports',label:t('reports'),icon:I.report},
+  ];
+  const HQ_NAV=[
+    {sec:'HQ'},
+    {id:'consolidated',label:t('consolidated'),icon:I.report},
+    {id:'branches',label:t('branches'),icon:I.team},
+  ];
+
+  return(
+    <LangCtx.Provider value={{lang,t,isAr}}>
+    <div>
+      <aside className="sb">
+        <div className="sb-logo">
+          <div className="sb-logo-icon" style={{background:isHQ?'#1E293B':activeBranch?.color||'var(--acc)'}}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div style={{flex:1,minWidth:0}}>
+            <div className="sb-name" style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontFamily:isAr?'Cairo,sans-serif':undefined}}>InvoiceOS</div>
+            <div className="sb-sub" style={{fontFamily:isAr?'Cairo,sans-serif':undefined}}>{isAr?'نظام متعدد الفروع':'Multi-branch'}</div>
+          </div>
+          <div style={{display:'flex',gap:4}}>
+            {/* Language toggle */}
+            <button onClick={()=>setLang(l=>l==='en'?'ar':'en')} title={isAr?'Switch to English':'التبديل إلى العربية'}
+              style={{background:isAr?'#1E3A5F':'var(--acc-l)',border:`1.5px solid ${isAr?'#1E40AF':'var(--acc-m)'}`,borderRadius:7,cursor:'pointer',color:isAr?'#93C5FD':'var(--acc)',fontWeight:700,fontSize:11,padding:'3px 7px',fontFamily:isAr?'Cairo,sans-serif':'var(--font)',transition:'all .15s',flexShrink:0}}>
+              {isAr?'EN':'ع'}
+            </button>
+            <button onClick={()=>setDark(d=>!d)} style={{background:'transparent',border:'none',cursor:'pointer',color:'var(--txt3)',display:'flex',padding:3,flexShrink:0}}><Ic i={dark?I.sun:I.moon} s={15}/></button>
+          </div>
+        </div>
+        <BranchSwitcher branches={branches} activeBranchId={activeBranchId} setActiveBranchId={id=>{setActiveBranchId(id);if(id!=='__hq')setPage('dashboard');else setPage('consolidated');}} setPage={setPage}/>
+        <nav>
+          {(isHQ?HQ_NAV:NAV).map((n,idx)=>n.sec?(
+            <div key={idx} className="nav-sec">{n.sec}</div>
+          ):(
+            <div key={n.id} className={`nav-item${page===n.id?' active':''}`} onClick={()=>setPage(n.id)}>
+              <Ic i={n.icon} s={15}/>{n.label}
+              {n.badge&&<span className={`nav-badge ${n.bc||'nb-red'}`}>{n.badge}</span>}
+            </div>
+          ))}
+          {!isHQ&&(
+            <>
+              <div className="nav-sec">HQ</div>
+              <div className="nav-item" onClick={()=>{setActiveBranchId('__hq');setPage('consolidated');}}>
+                <Ic i={I.report} s={15}/>{t('consolidated')}
+              </div>
+              <div className="nav-item" onClick={()=>{setPage('branches');}}>
+                <Ic i={I.team} s={15}/>{t('branches')}
+              </div>
+            </>
+          )}
+        </nav>
+        {!isHQ&&(
+          <div className="sb-footer">
+            <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:5}}>
+              <div style={{width:8,height:8,borderRadius:'50%',background:activeBranch?.color||'var(--acc)',flexShrink:0}}/>
+              <div className="sb-footer-lbl" style={{margin:0,fontFamily:isAr?'Cairo,sans-serif':undefined}}>{activeBranch?.short} {t('netProfit')}</div>
+            </div>
+            <div className="sb-footer-val" style={{color:netProfit>=0?'var(--green)':'var(--red)',fontFamily:isAr?'Cairo,sans-serif':undefined}}>{fmtC(netProfit,activeBranch?.currency)}</div>
+          </div>
+        )}
+      </aside>
+      <main className="main">
+        {/* Branch-specific pages */}
+        {!isHQ&&page==='dashboard'&&<Dashboard invoices={invoices} expenses={expenses} estimates={estimates} recurring={recurring}/>}
+        {!isHQ&&page==='invoices'&&<Invoices invoices={invoices} setInvoices={setInvoices} clients={clients} taxes={taxes} co={co} toast={toast}/>}
+        {!isHQ&&page==='estimates'&&<Estimates estimates={estimates} setEstimates={setEstimates} clients={clients} setInvoices={setInvoices} taxes={taxes} co={co} toast={toast}/>}
+        {!isHQ&&page==='payments'&&<Payments invoices={invoices} setInvoices={setInvoices} co={co} toast={toast}/>}
+        {!isHQ&&page==='expenses'&&<Expenses expenses={expenses} setExpenses={setExpenses} clients={clients} toast={toast}/>}
+        {!isHQ&&page==='recurring'&&<Recurring recurring={recurring} setRecurring={setRecurring} toast={toast}/>}
+        {!isHQ&&page==='clients'&&<Clients clients={clients} setClients={setClients} invoices={invoices} toast={toast}/>}
+        {!isHQ&&page==='portal'&&<Portal invoices={invoices} setInvoices={setInvoices} clients={clients} co={co}/>}
+        {!isHQ&&page==='team'&&<Team team={bd.team||TEAM0} setTeam={v=>setBD('team',v)} toast={toast}/>}
+        {!isHQ&&page==='taxes'&&<TaxSettings taxes={taxes} setTaxes={setTaxes} toast={toast}/>}
+        {!isHQ&&page==='company'&&<CompanyProfile co={co} setCo={setCo} toast={toast}/>}
+        {!isHQ&&page==='reports'&&<Reports invoices={invoices} expenses={expenses}/>}
+        {/* HQ / shared pages */}
+        {page==='consolidated'&&<Consolidated branches={branches} branchData={branchDataMap}/>}
+        {page==='branches'&&<BranchManager branches={branches} setBranches={handleSetBranches} branchData={branchDataMap} activeBranchId={activeBranchId} setActiveBranchId={id=>{setActiveBranchId(id);setPage('dashboard');}} toast={toast}/>}
+      </main>
+      {toastMsg&&<Toast msg={toastMsg} onDone={()=>setToastMsg(null)}/>}
+    </div>
+    </LangCtx.Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
